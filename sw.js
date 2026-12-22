@@ -1,7 +1,7 @@
 // LotSignal x Bentley Homes offline PWA service worker.
 // Caches the app shell and previously viewed Esri aerial thumbnails for fast field browsing.
 // Strictly NEVER caches Google Maps or Google Street View assets (per Google Maps Platform terms).
-const SHELL = "ls-shell-v71";
+const SHELL = "ls-shell-v72";
 const AERIALS = "ls-aerials-v1";
 const MAX_AERIALS = 260;
 
