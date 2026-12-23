@@ -1,13 +1,13 @@
 {
-  "name": "Bentley Homes \u00b7 LotSignal Land Desk",
-  "short_name": "Bentley Land",
-  "description": "Private off-market land, teardown, and subdivision acquisition desk for Bentley Homes.",
+  "name": "LotSignal \u00b7 Main Line Land Desk (Bentley Homes)",
+  "short_name": "LotSignal",
+  "description": "Private land, teardown, and subdivision acquisition desk prepared for Bentley Homes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#FFFFFF",
-  "theme_color": "#5C7194",
+  "theme_color": "#FFFFFF",
   "icons": [
     {
       "src": "icon-192.png",
