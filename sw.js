@@ -82,6 +82,9 @@ self.addEventListener("fetch", (event) => {
 
   // Network-first for HTML navigation so fresh builds always appear immediately when online
   if (req.mode === "navigate") {
+    // A page in a folder below this one has its own helper. Saving it here would swap the two pages when there is no signal.
+    const home = new URL("./", self.location).pathname;
+    if (url.pathname !== home && url.pathname !== home + "index.html") return;
     event.respondWith(
       fetch(req, { cache: "no-store" })
         .then((resp) => {
