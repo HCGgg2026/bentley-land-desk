@@ -697,6 +697,9 @@ html[data-theme="dark"] .leaflet-container { background: #141920; }
   background: var(--paper); border: 1px solid var(--rule); box-shadow: var(--shadow-lg); display: grid; gap: 10px;
 }
 .layers-pop label { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer; min-height: 28px; color: var(--ink-hi); }
+.line-pick { display: grid; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--ink-hi); padding-bottom: 4px; }
+.line-pick .seg button { min-height: 34px; padding: 0 6px; white-space: nowrap; }
+.sheet-body .line-pick { font-size: 14.5px; padding-bottom: 12px; } .sheet-body .line-pick .seg button { min-height: 44px; font-size: 14px; }
 .layers-pop input { width: 17px; height: 17px; accent-color: var(--ink-hi); }
 
 .map-sv-btn {
@@ -1666,7 +1669,7 @@ html[data-theme="dark"] .float-recenter { background: rgba(18, 21, 26, .94); col
     box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
   }
   html[data-theme="dark"] .layers summary { background: rgba(18, 21, 26, .92); color: #FFFFFF; border-color: rgba(255, 255, 255, .16); }
-  .layers-cnt { font-family: var(--mono); font-size: 12px; font-weight: 700; min-width: 19px; height: 19px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-o); background: #111317; color: #FFFFFF; }
+  .layers-cnt { font: 700 11px/18px var(--sans); min-width: 18px; height: 18px; padding: 0 5px; display: block; text-align: center; border-radius: var(--r-o); background: #111317; color: #FFFFFF; }
   html[data-theme="dark"] .layers-cnt { background: #FFFFFF; color: #0B0D11; }
 }
 @media (max-width: 860px) {
@@ -2459,11 +2462,10 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
         </div>
       </div>
       <details id="layers" class="layers">
-        <summary aria-label="Map layers"><span class="layers-lbl">Layers</span><b id="layerActiveCount" class="layers-cnt">3</b></summary>
+        <summary aria-label="Map layers"><span class="layers-lbl">Layers</span><b id="layerActiveCount" class="layers-cnt">2</b></summary>
         <div class="layers-pop">
           <div class="pop-title">Map Overlays</div>
-          <label><input type="checkbox" data-layer="outlines" checked /> Matching parcel outlines</label>
-          <label><input type="checkbox" data-layer="parcels" checked /> Live county lot lines (zoom in)</label>
+          <div class="line-pick"><span>Lot lines</span><div class="seg" role="group" aria-label="Lot lines"><button type="button" data-lines="all" aria-pressed="true">All</button><button type="button" data-lines="ours" aria-pressed="false">Our lots</button><button type="button" data-lines="off" aria-pressed="false">Off</button></div></div>
           <label><input type="checkbox" data-layer="hills" /> Hills (Terrain)</label>
           <label><input type="checkbox" data-layer="towns" /> Township lines</label>
           <label><input type="checkbox" data-layer="schools" /> School districts</label>
@@ -7129,7 +7131,7 @@ function drawGooglePins() {
     const active = activeBlastPocket(currentList());
     const visible = (active ? active.lots : currentList()).filter(p => p.lat != null && (!pad || (p.lat >= pad.s && p.lat <= pad.n && p.lon >= pad.w && p.lon <= pad.e)));
     visible.forEach(p => {
-      if (Array.isArray(p.polygon) && p.polygon.length >= 3) return;
+      if (state.layers.outlines !== false && Array.isArray(p.polygon) && p.polygon.length >= 3) return;  // with the lines off, a small dot still marks the lot
       const q = px(p.lat, p.lon);
       put(`lot ${p.property_key}`, q.x, q.y, 0, 0, `<div class="dot${isBest(p) ? " is-best" : ""}" style="transform:translate(-50%,-50%)"></div>`, 1500, () => pickFromMap(p.property_key), [p]);
     });
@@ -7261,11 +7263,22 @@ function lotLines() {
   });
   gLotPolys.forEach((pair, pk) => { if (!keep.has(pk)) { pair.forEach(l => l.setMap(null)); gLotPolys.delete(pk); } });
 }
+/* Tyler, Dec 30, 2026: "Give option where can turn lot lines totally off if so desired, or off except for the flagged props we desire."
+   One choice for both kinds of lines: every county lot, only the lots on our list, or none. */
+const linesMode = () => state.layers.outlines === false ? "off" : state.layers.parcels === false ? "ours" : "all";
+const linePickHtml = () => `<div class="line-pick"><span>Lot lines</span><div class="seg" role="group" aria-label="Lot lines">${[["all", "All"], ["ours", "Our lots"], ["off", "Off"]].map(([k, t]) => `<button type="button" data-lines="${k}" aria-pressed="${linesMode() === k}">${t}</button>`).join("")}</div></div>`;
+function pickLines(kind) {
+  state.layers.outlines = kind !== "off";
+  state.layers.parcels = kind === "all";
+  syncLayersBadge();
+  redrawLayers();
+}
+function redrawLayers() { drawAreas(); drawBentley(); drawPins(); drawMainOverlays(); scheduleMainLiveParcels(); }
 /* Optional map overlays: New-build footprint box, Nearby Luxury New-Build Comps ($1.35M+), and 0.40-mi Blast-Radius Proof Rings. */
 let gFitBoxPoly = null, lFitBoxPoly = null, gCompMarks = [], gBlastCircles = [], lCompLayer = null;
 function syncLayersBadge() {
   const el = $("layerActiveCount");
-  const keys = ["outlines", "parcels", "hills", "towns", "schools", "bentley", "fitBox", "comps", "blastRings"];
+  const keys = ["hills", "towns", "schools", "bentley", "fitBox", "comps", "blastRings"];
   state.layers.hills = state.mapBase === "hills";
   if ($("layers")) {
     keys.forEach(k => {
@@ -7273,7 +7286,8 @@ function syncLayersBadge() {
       if (cb) cb.checked = Boolean(state.layers[k]);
     });
   }
-  if (el) el.textContent = String(keys.filter(k => state.layers[k]).length);
+  document.querySelectorAll("[data-lines]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lines === linesMode())));
+  if (el) el.textContent = String(keys.filter(k => state.layers[k]).length + (linesMode() === "off" ? 0 : 1));
 }
 function drawMainOverlays() {
   if (gFitBoxPoly) { gFitBoxPoly.setMap(null); gFitBoxPoly = null; }
@@ -11203,8 +11217,8 @@ const PAGES = {
 /* On a phone the map stays clear, so its settings live under More. */
 function mapOptionsHtml() {
   const tick = (k, t) => `<label class="tick"><input type="checkbox" data-layer="${k}"${state.layers[k] ? " checked" : ""} /> ${t}</label>`;
-  return tick("parcels", "Lot lines (when zoomed in)") + tick("towns", "Town lines") + tick("schools", "School districts") + tick("bentley", "Bentley homes and office")
-    + (openPk ? "" : tick("outlines", "Outlines of the lots on the list") + tick("comps", "Luxury new homes sold ($1.35M+)") + tick("fitBox", "Size of a new house on the lot") + tick("blastRings", "Rings around new homes sold (0.4 mi)"))
+  return (openPk ? tick("parcels", "Lot lines (when zoomed in)") : linePickHtml()) + tick("towns", "Town lines") + tick("schools", "School districts") + tick("bentley", "Bentley homes and office")
+    + (openPk ? "" : tick("comps", "Luxury new homes sold ($1.35M+)") + tick("fitBox", "Size of a new house on the lot") + tick("blastRings", "Rings around new homes sold (0.4 mi)"))
     + (isPhone() && !openPk && state.pane === "map" ? `<button type="button" class="btn" style="width:100%;margin-top:14px" data-pocket-draw>${icon("lasso")}Draw a pocket with your finger</button>` : "");
 }
 function openPage(id) {
@@ -11748,6 +11762,7 @@ function onClick(e) {
     renderModelLab();
     return;
   }
+  if (d.lines) { pickLines(d.lines); return; }
   if ("mapFull" in d) {
     if ($("layers")) $("layers").open = false;
     const full = document.body.classList.toggle("is-map-full");
@@ -11895,9 +11910,10 @@ function start() {
     if (e.target.id === "townSort") { state.townSort = e.target.value; renderAll(); }
     if (d.layer) {
       state.layers[d.layer] = e.target.checked;
+      if (d.layer === "parcels" && e.target.checked) state.layers.outlines = true;
       if (d.layer === "hills") { pickKind(e.target.checked ? "hills" : "both", false); syncLayersBadge(); return; }
       syncLayersBadge();
-      drawAreas(); drawBentley(); drawPins(); drawMainOverlays(); scheduleMainLiveParcels();
+      redrawLayers();
       if (d.layer === "parcels" && openPk && BY_PK[openPk]) { if (state.layers.parcels) scheduleHeroLiveParcels(BY_PK[openPk]); else { heroLiveParcels = []; heroSelParcel = null; heroNbrIdx = -1; if ($("heroNbr")) { $("heroNbr").hidden = true; $("heroNbr").innerHTML = ""; } drawHeroMarks(BY_PK[openPk]); } }
       if (e.target.closest("#page") && d.layer !== "parcels") showHeroLayer(d.layer, e.target.checked);
     }
