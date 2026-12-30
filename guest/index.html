@@ -900,6 +900,12 @@ body[data-pane="map"] .site { left: 0; }
 .map-cover.is-out, .hero-pano.is-out { opacity: 0 !important; }
 #map[data-base="photo"], .map-cover[data-base="photo"], .hero-map[data-base="photo"] { background: #1C222B; }
 .shot > img ~ .hero-map.hero-map { background: none; }  /* the older photo shows through any hole */
+.ground-now { position: absolute; inset: 0; overflow: hidden; z-index: 1; pointer-events: none; }
+.ground-now img, .cover3d > img { position: absolute; max-width: none; }
+:is(.ground-now, .cover3d) > small { position: absolute; right: 0; bottom: 0; max-width: 72%; padding: 0 6px; font: 10px/14px Roboto, Arial, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #000; background: rgba(245, 245, 245, .7); }
+.any-lot .shot > img { filter: brightness(1.25) contrast(.95); }  /* one photo at the top, so it does not need the pale look of the list */
+.ground-now ~ .hero-map.hero-map, .shot:has(> .ground-now) ~ .hero-map.hero-map { background: none; }  /* sharp squares land one by one on the ones already there */
+#heroShot .shot.is-wait:has(> .ground-now) { animation: none; }
 .hero-live { transform-origin: 0 0; }
 /* The street view is drawn big and shrunk, so Google's name, credit line and buttons are put back to full size. */
 .hero-pano .gm-style > div > div:has(> .gmnoprint > .gm-style-cc) { transform: scale(var(--hd)); transform-origin: 100% 100%; }
@@ -1502,6 +1508,10 @@ html[data-theme="dark"] .hdr-pill.is-lab { background: rgba(138, 164, 204, .16);
 /* Google Photorealistic 3D Stage */
 .view3d-stage { position: absolute; inset: 0; z-index: 12; background: #111316; }
 .view3d-canvas, .view3d-canvas gmp-map-3d { width: 100%; height: 100%; display: block; }
+.cover3d { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: #111316; pointer-events: none; transition: opacity .28s ease; }
+.cover3d::after { content: ""; position: absolute; inset: 0; z-index: 2; background: rgba(17, 19, 23, .22); }
+.cover3d > :is(img, small) { z-index: 3; }
+.cover3d.is-out { opacity: 0; }
 /* The 3D controls are dark, like Google's own on its map: a strip of three, and a compass that turns the view. */
 .float-3d-ctrl { position: absolute; right: 16px; bottom: 26px; z-index: 36; display: inline-flex; align-items: center; gap: 10px; }
 .c3-set { display: inline-flex; border-radius: var(--r); overflow: hidden; background: rgba(17, 19, 23, .88); box-shadow: 0 4px 16px rgba(0, 0, 0, .28); }
@@ -6323,6 +6333,9 @@ function initGoogleMap() {
       keyboardShortcuts: !isPhone(),
     });
     if ($("btnMapSv")) $("btnMapSv").hidden = false;
+    google.maps.event.addListenerOnce(gmap, "tilesloaded", () => setTimeout(() => {  // the 3D program comes in quietly once the map is drawn, so the first tap on 3D does not wait for it
+      if (!(navigator.connection && navigator.connection.saveData) && typeof google.maps.importLibrary === "function") google.maps.importLibrary("maps3d").catch(() => {});
+    }, 2500));
     if (typeof gmap.getStreetView === "function") {
       const sv = gmap.getStreetView();
       if (sv && typeof sv.addListener === "function") {
@@ -6474,7 +6487,7 @@ function wakeGaps() {
 }
 window.addEventListener("online", wakeGaps);
 document.addEventListener("visibilitychange", wakeGaps);
-function calm(getMap, el, move, { hide = false, cover = null } = {}) {
+function calm(getMap, el, move, { hide = false, cover = null, most = hide ? 4000 : 2500 } = {}) {
   const old = el.calm, turn = { cover: cover || (old && old.cover) || (hide || (old && old.hide) ? null : freeze(el)), hide: hide || Boolean(old && old.hide && !cover), stop() {} };
   if (old) old.stop();
   if (old && old.cover && old.cover !== turn.cover) old.cover.remove();
@@ -6495,7 +6508,7 @@ function calm(getMap, el, move, { hide = false, cover = null } = {}) {
     if (turn.cover) { turn.cover.classList.add("is-out"); setTimeout(() => { if (turn.cover.classList.contains("is-out")) { turn.cover.classList.remove("is-out"); turn.cover.remove(); } }, 260); }
   };
   const look = () => setTimeout(() => { if (el.calm === turn && !newKind && allDrawn(el)) end(); }, 60), on = (name, f) => google.maps.event.addListenerOnce(getMap(), name, f);
-  const late = setTimeout(end, hide ? 4000 : 2500), drawn = on("tilesloaded", () => { newKind = false; setTimeout(end, 60); }), idle = on("idle", look);
+  const late = setTimeout(end, most), drawn = on("tilesloaded", () => { newKind = false; setTimeout(end, 60); }), idle = on("idle", look);
   if (spot() === wasSpot) look();
   ["pointerdown", "wheel"].forEach(k => el.addEventListener(k, end, { passive: true }));
   turn.stop = () => { clearTimeout(late); drawn.remove(); idle.remove(); ["pointerdown", "wheel"].forEach(k => el.removeEventListener(k, end)); };
@@ -7806,7 +7819,19 @@ function getLotFocusPoint(p) {
   return (p.lat != null && p.lon != null) ? { lat: Number(p.lat), lon: Number(p.lon) } : null;
 }
 
+/* The height of the ground at a spot that is no lot of ours, from the nearest lot we know. Asking a website first held the whole 3D view back. */
+function groundNear(pt) {
+  let best = null, far = 3000;
+  for (const q of DATA.parcels || []) {
+    if (!Number.isFinite(q.ground_m) || q.lat == null || Math.abs(q.lat - pt.lat) > .03) continue;
+    const m = metersFromLot(q, pt.lat, pt.lon);
+    if (m < far) { far = m; best = q.ground_m; }
+  }
+  return best;
+}
 async function getGroundElevationM(p, pt) {
+  const near = p ? null : groundNear(pt);
+  if (near != null) return near;
   if (p && Number.isFinite(p.ground_m)) return p.ground_m;  // bare ground, saved with the lot. The site below counts tree tops as ground.
   const key = p ? p.property_key : `${pt.lat.toFixed(4)},${pt.lon.toFixed(4)}`;
   if (elevCache[key] != null) return elevCache[key];
@@ -7861,8 +7886,8 @@ function sync3dParcels(focusLot) {
   const { Polygon3DElement, Polyline3DElement, Marker3DElement, AltitudeMode } = map3dLib;
   const relGnd = AltitudeMode ? AltitudeMode.RELATIVE_TO_GROUND : "RELATIVE_TO_GROUND";
   const clampGnd = AltitudeMode ? AltitudeMode.CLAMP_TO_GROUND : "CLAMP_TO_GROUND";
-  const p = focusLot || BY_PK[openPk || state.selectedPk];
-  if (!p) return;
+  const one = focusLot || BY_PK[openPk || state.selectedPk];
+  for (const p of one ? [one] : near3d) {
   const wide = 4 * (window.devicePixelRatio || 1);  // Google 3D counts the dots it was told about, so this looks the same on every screen
   const pt = pinSpot3d(p);
   if (Polygon3DElement && Array.isArray(p.polygon) && p.polygon.length >= 3) {
@@ -7898,6 +7923,7 @@ function sync3dParcels(focusLot) {
     });
     map3d.append(mk);
     map3dPolys.push(mk);
+  }
   }
 }
 
@@ -7935,11 +7961,11 @@ async function ensure3dMap(centerLon, centerLat, elevM = 95) {
         hand3d = true;
         if (Date.now() < mapInertiaUntil) { e.preventDefault(); e.stopPropagation(); }
       }, { passive: false, capture: true });
-      stageEl.addEventListener("pointerdown", () => { if (orbiting3d) stop3dOrbit(); }, { passive: true, capture: true });
+      stageEl.addEventListener("pointerdown", () => { drop3dCover(); if (orbiting3d) stop3dOrbit(); }, { passive: true, capture: true });
       stageEl.addEventListener("pointermove", e => { if (e.buttons) hand3d = true; }, { passive: true, capture: true });
     }
     m3.addEventListener("gmp-headingchange", syncCompass3d);
-    m3.addEventListener("gmp-steadychange", e => { if (e.isSteady) say3dLoading(false); });
+    m3.addEventListener("gmp-steadychange", e => { steady3d = Boolean(e.isSteady); if (steady3d) ready3d(); });
     const host = $("view3dCanvas");
     if (host) { host.innerHTML = ""; host.appendChild(m3); }
     map3d = m3;
@@ -7954,13 +7980,13 @@ async function ensure3dMap(centerLon, centerLat, elevM = 95) {
 async function focus3dOnLot(p, { animate = false } = {}) {
   if (!map3d || !is3d) return;
   sync3dBar(p);
-  const pt = lotMiddle(p) || (gmap && gmap.getCenter() ? { lat: gmap.getCenter().lat(), lon: gmap.getCenter().lng() } : { lat: 40.03, lon: -75.34 });
+  const flat = p ? null : flatView(), pt = lotMiddle(p) || flat;
   const hdg = heading3d || 0;
-  hand3d = false; hold3d = 0;
-  const rangeM = range3d = lotRange3d(p, hdg);
+  hand3d = false; hold3d = flat ? flat.range : 0;
+  const rangeM = range3d = flat ? flat.range : lotRange3d(p, hdg);
   const expectedPk = p ? p.property_key : null;
   mapInertiaUntil = Date.now() + 1000;
-  const initElev = p && Number.isFinite(p.ground_m) ? p.ground_m : (p && elevCache[p.property_key] != null) ? elevCache[p.property_key] : ground3d;
+  const initElev = p && Number.isFinite(p.ground_m) ? p.ground_m : (p && elevCache[p.property_key] != null) ? elevCache[p.property_key] : (!p && groundNear(pt)) || ground3d;
   apply3dCamera(map3d, pt, initElev, rangeM, hdg, animate);
   sync3dParcels(p);
   requestAnimationFrame(() => {
@@ -7981,18 +8007,83 @@ function sync3dBar(p) {
   if ($("name3d")) $("name3d").textContent = p ? streetOf(p) : "3D view";
   const list = p ? walkList(p.property_key) : [], at = p ? list.indexOf(p.property_key) : -1;
   if ($("count3d")) $("count3d").textContent = at >= 0 && list.length > 1 ? `${(at + 1).toLocaleString()} of ${list.length.toLocaleString()}` : "";
+  ["prev3d", "next3d"].forEach(id => { if ($(id)) $(id).style.visibility = p ? "" : "hidden"; });  // no lot, so nothing to step to
   if ($("prev3d")) $("prev3d").disabled = at <= 0;
   if ($("next3d")) $("next3d").disabled = at < 0 || at >= list.length - 1;
+}
+/* Tyler, 2026-12-30: "When I click 3d it goes to totally diff page". 3D opens on the spot the flat map shows. A lot comes along only when its page is open,
+   when a person picked it, or when it sits in the middle of the map. The first card on a phone was picked by nobody (autoPk). */
+let from3d = null, near3d = [];
+const SEES_3D = 2 * Math.tan(17.5 * Math.PI / 180);  // Google's 3D view opens 35 degrees from top to bottom
+const metersPerDot = (lat, zoom) => 156543.034 * Math.cos(lat * Math.PI / 180) / 2 ** zoom;
+function flatView() {  // the middle of the flat map, and how far back 3D has to stand to show about the same ground
+  const m = gmap && gmap.getCenter();
+  if (!m) return { lat: 40.03, lon: -75.34, zoom: 17, tall: 500, range: 500 };
+  const zoom = gmap.getZoom() || 17, lat = m.lat(), tall = ($("map") && $("map").clientHeight) || 500;
+  return { lat, lon: m.lng(), zoom, tall, range: Math.round(Math.max(175, Math.min(2500, metersPerDot(lat, zoom) * tall / SEES_3D))) };
+}
+function lotsOnFlatMap(v) {
+  const b = gmap && gmap.getBounds();
+  return b ? sideList().filter(p => p.lat != null && b.contains({ lat: p.lat, lng: p.lon })).map(p => ({ p, m: metersFromLot(p, v.lat, v.lon) })).sort((x, y) => x.m - y.m) : [];
+}
+function lotFor3d() {
+  if (openPk) return BY_PK[openPk] || null;
+  if (stageView === "streetview") return BY_PK[state.selectedPk] || null;
+  const v = flatView(), seen = lotsOnFlatMap(v), picked = seen.find(x => x.p.property_key === ringPk());
+  if (picked && v.zoom >= 15) return picked.p;
+  return seen.length && v.zoom >= 17 && seen[0].m <= .3 * v.tall * metersPerDot(v.lat, v.zoom) ? seen[0].p : null;
+}
+function lotForStreet() {  // the lot in 3D now, the one a person picked, or the one closest to the middle of the map
+  if (is3d && state.selectedPk) return state.selectedPk;
+  const seen = lotsOnFlatMap(flatView()), near = seen.find(x => x.p.property_key === ringPk()) || seen[0], first = sideList()[0];
+  return near ? near.p.property_key : ringPk() || (first && first.property_key);
+}
+/* Google's 3D starts as melted shapes and takes seconds to turn sharp, even on a fast line. The flat photo that was on the screen stays until it is sharp. A touch lets go of it. */
+let cover3d = null, steady3d = false, wait3d = [];
+function ready3d() {
+  wait3d.forEach(clearTimeout); wait3d = [];
+  say3dLoading(false);
+  drop3dCover();
+}
+function sameView3d(pt, range) {
+  const m = map3d && steady3d && map3d.center;
+  return Boolean(m) && Math.hypot(m.lat - pt.lat, m.lng - pt.lon) < 1e-4 && Math.abs((Number(map3d.heading) + 180) % 360 - 180) < 3 && Math.abs(Number(map3d.range) / range - 1) < .1;
+}
+function drop3dCover() {
+  const k = cover3d;
+  if (!k) return;
+  cover3d = null;
+  k.classList.add("is-out");
+  setTimeout(() => k.remove(), 300);
+}
+function cover3dNow() {
+  if (cover3d) { cover3d.remove(); cover3d = null; }
+  const onLot = isPhone() && openPk, el = onLot ? heroMapEl : $("map"), host = $("view3dCanvas");
+  if (!host || !el || !el.isConnected || el.classList.contains("is-hid") || (onLot && photoMode === "street")) return;
+  const r = el.getBoundingClientRect(), css = getComputedStyle(host), top = parseFloat(css.paddingTop) || 0, W = host.clientWidth, H = host.clientHeight - top;
+  if (!(r.width && r.height && W && H)) return;
+  const k = document.createElement("div"), pic = freeze(el), wide = el.offsetWidth, tall = el.offsetHeight;
+  k.className = "cover3d";
+  k.setAttribute("aria-hidden", "true");
+  k.style.top = top + "px";
+  Object.assign(pic.style, { left: (W - wide) / 2 + "px", top: (H - tall) / 2 + "px", margin: 0, transformOrigin: "50% 50%", transform: `scale(${Math.max(W / r.width, H / r.height) * r.width / wide})` });
+  pic.querySelectorAll('.gm-style-cc, a[href*="maps.google.com"]').forEach(x => x.remove());  // blown up and cut off at the edge, so they go back on at their own size
+  k.innerHTML = googleSays(el);
+  k.prepend(pic);
+  host.after(k);
+  cover3d = k;
 }
 async function enter3dView(targetPk = "") {
   if (!gmap || !window.google || !google.maps || !state.gsvKey) {
     toast("Google 3D activates on the live desk with Google Maps loaded.");
     return;
   }
-  const pk = targetPk || openPk || state.selectedPk || (sideList()[0] && sideList()[0].property_key);
-  const p = BY_PK[pk] || null;
-  if (p) state.selectedPk = p.property_key;
+  const p = targetPk ? BY_PK[targetPk] || null : lotFor3d(), v = flatView();
+  state.selectedPk = p ? p.property_key : null;
+  near3d = p ? [] : lotsOnFlatMap(v).slice(0, 12).map(x => x.p);
+  from3d = openPk || stageView === "streetview" ? null : { ...v, pk: state.selectedPk };
   if (stageView === "streetview") exitStageSvCleanly(true);
+  if (!p) hideSvFloatCard();
   is3d = true;
   document.body.classList.toggle("is-3d", true);
   if (isPhone() && $("site") && openPk) $("site").inert = true;
@@ -8002,14 +8093,19 @@ async function enter3dView(targetPk = "") {
   if ($("ctrl3dBar")) $("ctrl3dBar").hidden = false;
   wireCompass3d(); syncCompass3d();
   if ($("stage")) $("stage").classList.add("is-3d");
-  if (!map3d) { say3dLoading(true); setTimeout(() => say3dLoading(false), 12000); }
+  wait3d.forEach(clearTimeout);
+  wait3d = [setTimeout(drop3dCover, 9000), setTimeout(ready3d, 14000)];
+  heading3d = 0;  // north is up, like the flat map
+  say3dLoading(true);
+  cover3dNow();
   markKinds();
   updateZoomOutCta();
   updateStageEdgeButtons();
-  const pt = lotMiddle(p) || (gmap.getCenter() ? { lat: gmap.getCenter().lat(), lon: gmap.getCenter().lng() } : { lat: 40.03, lon: -75.34 });
+  const pt = lotMiddle(p) || v;
   const elevM = await getGroundElevationM(p, pt);
   const m3 = await ensure3dMap(pt.lon, pt.lat, elevM);
   if (m3 && is3d) {
+    if (sameView3d(pt, p ? lotRange3d(p) : v.range)) wait3d.push(setTimeout(ready3d, 500));  // the same view as last time is already drawn
     await focus3dOnLot(p, { animate: false });
     if (p && (openPk === p.property_key || state.selectedPk === p.property_key)) updateSvFloatCard(p);
   } else if (!m3) {
@@ -8020,7 +8116,11 @@ async function enter3dView(targetPk = "") {
 function exit3dTo2d(targetZoom = null, centerOverride = null) {
   if (!is3d) return;
   stop3dOrbit();
+  wait3d.forEach(clearTimeout); wait3d = [];
+  drop3dCover();
   is3d = false;
+  const was = from3d;
+  from3d = null;
   document.body.classList.toggle("is-3d", false);
   if ($("site")) $("site").inert = false;
   if ($("view3dStage")) $("view3dStage").hidden = true;
@@ -8028,7 +8128,13 @@ function exit3dTo2d(targetZoom = null, centerOverride = null) {
   if ($("stage")) $("stage").classList.remove("is-3d");
   markKinds();
   const p = BY_PK[openPk || state.selectedPk];
-  const tgt = centerOverride || (p && p.lat != null ? { lat: p.lat, lon: p.lon } : null);
+  let tgt = centerOverride || (p && p.lat != null ? { lat: p.lat, lon: p.lon } : null);
+  if (was && !centerOverride && (targetZoom == null || targetZoom >= 16) && (state.selectedPk || null) === was.pk) {  // the flat map is still where it was left
+    const m = !p && map3d && map3d.center, range = Number(map3d && map3d.range) || was.range;
+    const moved = m && Math.hypot((m.lat - was.lat) * 111320, (m.lng - was.lon) * 111320 * Math.cos(was.lat * Math.PI / 180)) > Math.max(60, range * .3);
+    tgt = moved ? { lat: m.lat, lon: m.lng } : null;  // unless a hand moved the 3D view somewhere else
+    targetZoom = moved && targetZoom != null ? Math.max(12, Math.min(20, Math.log2(metersPerDot(m.lat, 0) * was.tall / (SEES_3D * range)))) : null;
+  }
   if (isPhone() && openPk) { updateZoomOutCta(); return; }  // back on the lot page, and the map behind it has not moved
   if (gmap) {
     if (tgt) gmap.setCenter({ lat: Number(tgt.lat), lng: Number(tgt.lon) });
@@ -8409,7 +8515,7 @@ function syncStageStreetView(p) {
 
 function setStageView(mode, targetPk = "") {
   if (mode === "map") { exitStageSvCleanly(false); return; }
-  const pk = targetPk || openPk || state.selectedPk || (sideList()[0] && sideList()[0].property_key);
+  const pk = targetPk || openPk || lotForStreet();
   const p = BY_PK[pk];
   if (!p) { toast("Select a lot first to open Street View."); return; }
   if (is3d) exit3dTo2d(null);
@@ -9054,6 +9160,46 @@ function cameraFor([w, s, e, n], width, height) {
   const x = mercX(e) - mercX(w), y = mercY(s) - mercY(n), mid = (mercY(s) + mercY(n)) / 2;
   const zoom = Math.min(Math.log2(width / 256 / x), Math.log2(height / 256 / y));
   return { center: { lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * mid))) * 180 / Math.PI, lng: (w + e) / 2 }, zoom: Math.max(8, Math.min(21, zoom)) };
+}
+/* Tyler, 2026-12-30: "Loading still slow". Google's photo of a lot is often on the phone already, in the map behind the page. Those squares go up at once,
+   so nobody looks at an empty box or a blurry winter photo, and the sharp one fades in on top. Nothing new is downloaded or paid for, and Google's name goes with them. */
+function squareAt(src) {
+  const m = /!1i(\d+)!2i(\d+)!3i(\d+)!4i256/.exec(src), q = m ? null : new URLSearchParams(String(src).split("?")[1] || "");
+  const at = m ? m.slice(1).map(Number) : ["z", "x", "y"].map(k => q.get(k) === null ? NaN : Number(q.get(k)));
+  return at.every(Number.isFinite) ? at : null;
+}
+function googleSays(el) {  // Google's name and its data line, for a picture of its map
+  const logo = el.querySelector('a[href*="maps.google.com"] img');
+  const says = [...el.querySelectorAll(".gm-style-cc span")].map(t => t.textContent).find(t => /\u00a9/.test(t)) || "Map data \u00a9 Google";
+  return `${logo ? `<img src="${esc(logo.src)}" alt="Google" style="left:4px;bottom:3px;width:62px;height:26px">` : ""}<small>${esc(says)}</small>`;
+}
+function groundNow(host, frame, box, ring, live) {
+  const el = $("map");
+  if (!host || !gmap || is3d || state.pane !== "map" || !box.width || !/^(satellite|hybrid)$/.test(gmap.getMapTypeId())) return null;
+  const { center, zoom } = cameraFor(frame, box.width, box.height), all = 256 * 2 ** zoom;
+  const left = mercX(center.lng) * all - box.width / 2, top = mercY(center.lat) * all - box.height / 2;
+  const squares = [...el.querySelectorAll("img")].filter(i => i.complete && i.naturalWidth >= 256).map(i => ({ src: i.currentSrc || i.src, at: squareAt(i.src) }))
+    .filter(q => q.at && zoom - q.at[0] <= 2).sort((a, b) => a.at[0] - b.at[0])  // stretched more than four times it is only a smear
+    .map(({ src, at: [z, x, y] }) => { const size = all / 2 ** z; return { src, size, x: x * size - left, y: y * size - top }; })
+    .filter(q => q.x < box.width && q.y < box.height && q.x + q.size > 0 && q.y + q.size > 0);
+  const has = (x, y) => squares.some(q => x >= q.x && x <= q.x + q.size && y >= q.y && y <= q.y + q.size);
+  let held = 0;
+  for (let i = 0; i < 24; i++) held += has((i % 6 + .5) / 6 * box.width, (Math.floor(i / 6) + .5) / 4 * box.height);
+  if (held < 18 || !ring.every(([lat, lng]) => has(mercX(lng) * all - left, mercY(lat) * all - top))) return null;  // the whole lot and most of the box, or nothing
+  const lay = document.createElement("span");
+  lay.className = "ground-now";
+  lay.setAttribute("aria-hidden", "true");
+  lay.innerHTML = squares.map(q => `<img src="${esc(q.src)}" alt="" decoding="sync" style="left:${q.x.toFixed(2)}px;top:${q.y.toFixed(2)}px;width:${(q.size + .6).toFixed(2)}px;height:${(q.size + .6).toFixed(2)}px">`).join("")
+    + googleSays(el);
+  host.prepend(lay);
+  const drop = () => lay.remove();
+  const look = tries => {
+    if (!lay.isConnected) return;
+    if (!live.classList.contains("is-hid") && allDrawn(live)) setTimeout(drop, 400); else if (tries) setTimeout(look, 250, tries - 1);
+  };
+  setTimeout(look, 250, 80);
+  ["pointerdown", "wheel"].forEach(k => live.addEventListener(k, drop, { passive: true, once: true }));  // it cannot follow a finger
+  return lay;
 }
 /* Google sends pictures made for an old screen, so they look soft on a phone. We draw the map up to twice as big and shrink it to fit. */
 /* A photo that took over 3 seconds means a slow line. Then the next lots load about half as many squares, until one comes in fast again. */
@@ -9814,7 +9960,8 @@ function drawHeroMap(p, box, frame, wait) {
     if (ready) { if (heroMapEl.calm) { heroMapEl.calm.stop(); heroMapEl.calm = null; } heroMapEl.classList.remove("is-hid"); return placeHeroMap(p, box, frame); }
   }
   let house;
-  calm(() => heroMap, heroMapEl, () => { house = placeHeroMap(p, box, frame); }, { hide: fresh, cover: street ? heroPanoEl : null });
+  const lay = fresh && heroBase === "photo" && groundNow($("heroShot").querySelector(".shot"), frame, box, p.polygon || [[p.lat, p.lon]], heroMapEl);
+  calm(() => heroMap, heroMapEl, () => { house = placeHeroMap(p, box, frame); }, { hide: fresh, cover: street ? heroPanoEl : null, ...(lay ? { most: 1500 } : {}) });
   if (fresh && heroMap) timePhoto(heroMap);
   wakeHero(p.property_key);
   return house;
@@ -10638,6 +10785,7 @@ function anyTown(q) {
 }
 const anySpot = q => { const c = q.center || neighborRingCenter(q.polygon); return { ...q, lat: c.lat, lon: c.lng }; };
 const anyView = q => aerialView(anySpot(q), 840, 420, 1.9), anyShot = q => shotHtml(anySpot(q), 840, 420, 1.9);
+const sharpImg = src => photoImg(src).replace("<img ", `<img data-soft="${esc(src)}" `);  // straight to the sharp one, the small soft one is skipped
 /* Google's photo, as sharp as on our own lot pages. One map is made for the first such lot and used again for the rest, because each new one costs money.
    On a computer it can be dragged and zoomed. On a phone it stays still, so the page scrolls under a finger. If Google draws nothing, the older photo comes in. */
 let anyMap = null, anyMapEl = null, anyHd = 1, anyMarks = [];
@@ -10657,20 +10805,22 @@ function drawAnyMap(q, seq) {
   Object.assign(anyMapEl.style, { right: "auto", bottom: "auto", width: anyHd * 100 + "%", height: anyHd * 100 + "%", transform: anyHd > 1 ? `scale(${1 / anyHd})` : "" });
   anyMapEl.style.setProperty("--hd", anyHd);
   const at = cameraFor(frameOf(anyView(q)), box.width * anyHd, box.height * anyHd);
+  const lay = groundNow(host, frameOf(anyView(q)), box, q.polygon, anyMapEl);
   calm(() => anyMap, anyMapEl, () => {
     if (!anyMap) { anyMap = new google.maps.Map(anyMapEl, { ...at, mapTypeId: "satellite", minZoom: 8, maxZoom: 22, tilt: 0, rotateControl: false, disableDefaultUI: true, clickableIcons: false, keyboardShortcuts: false,
       isFractionalZoomEnabled: true, backgroundColor: "transparent", scrollwheel: false, zoomControl: hands, zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER } });
       if (typeof anyMap.addListener === "function") anyMap.addListener("idle", () => { evenLines(anyMap, anyMarks); fillGaps(anyMap, anyMapEl); });
     } else { google.maps.event.trigger(anyMap, "resize"); anyMap.moveCamera(at); }
     anyMap.setOptions({ gestureHandling: hands && anyHd === 1 ? "greedy" : "none" });
-  }, { hide: true });
+  }, { hide: true, ...(lay ? { most: 1500 } : {}) });
+  if (anyMap) timePhoto(anyMap);  // a slow line here also means fewer squares for the next lot
   anyMarks.forEach(m => m.setMap(null));
   anyMarks = [["#0B0F16", .9, 4.5], ["#FFE14A", 1, 2.5]].map(([strokeColor, strokeOpacity, wide]) => drawLine(anyMap, { paths: toGPaths(q.polygon), strokeColor, strokeOpacity, strokeWeight: wide * anyHd, fillOpacity: 0, clickable: false }));
   anyMapEl.gap = null;
   fillGaps(anyMap, anyMapEl);
   const here = () => seq === anySeq && $("page").contains(host), blank = () => here() && !heroHasPhoto(anyMapEl);
   // Google is slow: the older photo goes underneath, so a missing square never shows as a black hole.
-  setTimeout(() => { if (here() && !allDrawn(anyMapEl)) host.insertAdjacentHTML("afterbegin", photoImg(anyView(q).src)); }, 1800);
+  setTimeout(() => { if (here() && !lay && !allDrawn(anyMapEl)) host.insertAdjacentHTML("afterbegin", sharpImg(anyView(q).src)); }, 600);
   setTimeout(() => { if (blank()) { anyMap.setMapTypeId("roadmap"); anyMap.setMapTypeId("satellite"); } }, 2600);
   setTimeout(() => { if (blank()) host.outerHTML = anyShot(q); }, 7000);
 }
@@ -11250,7 +11400,7 @@ function onClick(e) {
   if (d.triage) { applyTriageAndAdvance(openPk || state.selectedPk, d.triage, true); return; }
   if ("stageSv" in d) {
     if (stageView === "streetview" && !d.stageSv) exitStageSvCleanly(false);
-    else setStageView("streetview", d.stageSv || openPk || state.selectedPk);
+    else setStageView("streetview", d.stageSv || openPk);
     return;
   }
   if ("exitStageSv" in d) { exitStageSvCleanly(false); return; }
