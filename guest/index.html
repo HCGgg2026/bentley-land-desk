@@ -229,24 +229,13 @@ body.is-map-full[data-pane="map"] #side { display: none; }
 
 .brand-acts { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
 .hdr-pill {
-  height: 31px; padding: 0 11px; border-radius: var(--r); font-size: 12px; font-weight: 600;
+  height: 36px; padding: 0 13px; border-radius: var(--r); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
   color: var(--ink-hi); background: var(--wash); border: 1px solid var(--bar);
   transition: background 150ms ease, border-color 150ms ease;
 }
 .hdr-pill:hover { background: var(--wash-2); border-color: var(--gold); }
 .hdr-pill[aria-current] { background: #111317; border-color: #111317; color: #FFFFFF; }
-.hdr-ico {
-  width: 31px; height: 31px; border-radius: var(--r-o); display: grid; place-items: center;
-  color: var(--ink); background: var(--wash); border: 1px solid var(--bar);
-}
-.hdr-ico:hover { background: var(--wash-2); color: var(--ink-hi); border-color: var(--gold); }
-.hdr-ico .i { width: 15px; height: 15px; }
-.brand-acts .link {
-  height: 31px; min-height: 31px; padding: 0 11px; border-radius: var(--r); text-decoration: none;
-  font-size: 12px; font-weight: 700; color: var(--steel-deep); background: var(--gold-soft);
-  border: 1px solid rgba(92, 113, 148, .38); display: inline-flex; align-items: center;
-}
-.brand-acts .link:hover { filter: brightness(.97); }
+.hdr-pill .i { width: 17px; height: 17px; }
 
 /* Search & Architectural Filter Bar */
 .search {
@@ -703,7 +692,7 @@ html[data-theme="dark"] .leaflet-container { background: #141920; }
 .layers-pop input { width: 17px; height: 17px; accent-color: var(--ink-hi); }
 
 .map-sv-btn {
-  position: absolute; top: 64px; right: 14px; z-index: 5; width: 42px; height: 42px; border-radius: var(--r-o);
+  position: absolute; top: 64px; right: 14px; z-index: 5; width: 42px; height: 42px; border-radius: var(--r-l);
   background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--rule);
   box-shadow: var(--shadow); display: grid; place-items: center; color: var(--ink-hi);
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -1268,7 +1257,7 @@ textarea { min-height: 88px; resize: vertical; }
   #map { position: relative; inset: auto; flex: 1 1 0px; min-height: 0; height: auto; width: 100%; overflow: hidden; background: #E9ECEF; }
   .layers, .leaflet-control-zoom { display: none; }
   #mapKind { top: 8px; right: auto; left: 50%; transform: translateX(-50%); }
-  .map-sv-btn { top: 56px; right: 10px; width: 38px; height: 38px; border-radius: var(--r-o); }
+  .map-sv-btn { top: 56px; right: 10px; width: 40px; height: 40px; }
   .sv-hint { top: 56px; left: 10px; right: 56px; transform: none; max-width: none; justify-content: space-between; font-size: 12px; padding: 7px 12px; }
   .lot-cap { top: 56px; bottom: auto; right: auto; }
   body[data-pane="map"] #top { padding: calc(5px + var(--top)) 12px 5px; }
@@ -1580,10 +1569,10 @@ html[data-theme="dark"] .ctx-clear:hover { background: #FFFFFF; color: #0B0D11; 
 .float-zoomout-cta:hover { background: #000000; transform: translateX(-50%) scale(1.03); }
 .float-zoomout-cta[hidden] { display: none; }
 
-/* Frosted-White Left / Right Stage Edge Stepper Arrows (Map, 3D, Street View) */
+/* Left / Right Stage Edge Stepper Arrows (Map, 3D, Street View) */
 .stage-edge-btn {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 46;
-  width: 42px; height: 42px; border-radius: var(--r-o); padding-bottom: 3px;
+  width: 38px; height: 64px; border-radius: var(--r-l); padding: 0;
   border: 1px solid rgba(17, 19, 23, .16);
   background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px);
   color: #111317; font-size: 25px; font-weight: 500; line-height: 1;
@@ -1639,7 +1628,7 @@ html[data-theme="dark"] .keys-grid kbd { background: #1F2633; border-color: #364
 .pop-tool-btn[aria-pressed="true"] { background: #111317; border-color: #111317; color: #FFFFFF; }
 .pop-tool-btn .i { width: 13px; height: 13px; }
 .float-recenter {
-  position: absolute; right: 14px; bottom: 26px; z-index: 20; width: 38px; height: 38px; border-radius: var(--r-o);
+  position: absolute; right: 14px; bottom: 26px; z-index: 20; width: 42px; height: 42px; border-radius: var(--r-l);
   background: rgba(255, 255, 255, .96); color: #111317; border: 1px solid rgba(17, 19, 23, .14);
   box-shadow: 0 4px 14px rgba(0, 0, 0, .24); display: grid; place-items: center;
   transition: transform 120ms ease, background 120ms ease;
@@ -2339,6 +2328,52 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
 .any-lot .any-checks li { grid-template-columns: 18px 112px minmax(0, 1fr); } .any-lot .any-checks li:first-child, .any-lot .any-near a:first-child { border-top: 1px solid var(--rule); }
 .any-links { gap: 8px; } .any-links .btn { flex: 1 1 0; }
 .new-ver { position: fixed; left: 50%; top: calc(64px + var(--top)); transform: translateX(-50%); z-index: 900; min-height: 44px; padding: 0 18px; border-radius: var(--r-l); background: #111317; color: #FFFFFF; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow-lg); } .new-ver b { font-family: var(--sans); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } .new-ver[hidden] { display: none; }
+/* ---------- Dark glass. Tyler picked it on Dec 30, 2026: every button that floats on the map or a photo looks the same, in light and dark mode ---------- */
+:root { --map-glass: rgba(15, 18, 23, .82); --map-line: rgba(255, 255, 255, .16); --map-shade: 0 6px 20px rgba(0, 0, 0, .28); }
+#stage :is(#mapKind, .float-context, .layers summary, .float-recenter, .stage-edge-btn, .map-sv-btn, .map-tool-btn, .float-zoomout-cta, .c3-set, .compass3d, .sv-hint, .sv-tour-hud),
+#site .hero-btns :is(.map-kind, .round), #site .roads-btn {
+  background: var(--map-glass); color: #FFFFFF; border: 1px solid var(--map-line); box-shadow: var(--map-shade); opacity: 1;
+}
+#stage :is(#mapKind, .float-context, .layers summary, .map-tool-btn, .c3-set, .sv-hint), #site .hero-btns .map-kind { border-radius: var(--r-l); }
+#stage :is(.float-recenter, .stage-edge-btn, .layers summary, .map-sv-btn, .map-tool-btn, .float-zoomout-cta):hover, #site .hero-btns .round:hover { background: #0B0D11; border-color: rgba(255, 255, 255, .34); }
+#stage :is(#mapKind button, .ctx-back, .ctx-clear, #mapContextText, .map-tool-btn .i), #site .hero-btns .map-kind button { color: #FFFFFF; }
+#stage #mapKind button, #site .hero-btns .map-kind button { background: none; border-radius: var(--r); }
+#stage #mapKind button:hover, #site .hero-btns .map-kind button:hover { background: rgba(255, 255, 255, .14); }
+#stage #mapKind button[aria-pressed="true"], #site .hero-btns .map-kind button[aria-pressed="true"], #stage #btnMapSv[aria-pressed="true"], #site .hero-btns .round[aria-pressed="true"], #site .roads-btn[aria-pressed="true"], #stage .layers-cnt { background: #FFFFFF; color: #111317; }
+#stage .layers[open] summary { background: #0B0D11; }
+#stage .fbtn-sep { background: rgba(255, 255, 255, .24); }
+#stage #btnCtxBack { background: rgba(255, 255, 255, .16); } #stage #btnClearContext { background: none; border-radius: var(--r); }
+#stage :is(#btnCtxBack, #btnClearContext):hover { background: rgba(255, 255, 255, .28); }
+#stage .ctx-sep { color: rgba(255, 255, 255, .6); } #stage .ctx-dot { background: #4ADE80; }
+.stage-edge-btn .i { width: 22px; height: 22px; } .sv-step-group .sv-ctrl-btn { display: grid; place-items: center; min-height: 26px; } .sv-step-group .i { width: 14px; height: 14px; }
+.mob-layers, .up { border-radius: var(--r); }
+@media (min-width: 861px) {
+  #stage :is(#mapKind, .float-context, .layers summary, .map-tool-btn) { height: 42px; backdrop-filter: blur(14px); }
+  #stage :is(.float-recenter, .stage-edge-btn) { backdrop-filter: blur(14px); }
+  #stage #mapKind { padding: 4px; } #stage #mapKind button { min-height: 32px; height: 32px; padding: 0 13px; font-size: 12.5px; }
+  #stage .float-context { padding: 0 14px 0 10px; font-size: 12.5px; } #stage .float-context.is-clearable { padding: 0 5px 0 4px; }
+  #stage .ctx-back { height: 32px; padding: 0 11px; font-size: 12.5px; } #stage .ctx-clear { width: 30px; height: 30px; }
+  #stage .layers summary { padding: 0 13px; font-size: 12.5px; } .layers-pop { top: 52px; }
+  .float-zoomout-cta { top: 64px; } .sv-hint, .pocket-hint { top: 66px; } .lot-cap { top: auto; }
+}
+@media (min-width: 1241px) {  /* here the photo buttons sit on the photo. On smaller screens they sit under it, on the page */
+  #site .hero-tools :is(.seg, .key) { background: var(--map-glass); color: #FFFFFF; border-color: var(--map-line); border-radius: var(--r-l); box-shadow: var(--map-shade); }
+  #site .hero-tools .seg button { color: #FFFFFF; border-radius: var(--r); } #site .hero-tools .seg button:not([aria-pressed="true"]):hover { background: rgba(255, 255, 255, .14); }
+  html #site .hero-tools .seg button[aria-pressed="true"] { background: #FFFFFF; color: #111317; }
+}
+@media (max-width: 860px) { :root { --map-glass: rgba(15, 18, 23, .88); } .float-recenter { width: 40px; height: 40px; } }  /* no blur on a phone, it slows the map */
+/* ---------- Settings ---------- */
+.set h3 { margin: 22px 0 9px; font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); } .set h3:first-child { margin-top: 0; }
+.set-box { border-radius: var(--r-l); background: var(--wash); overflow: hidden; }
+.set-row { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 14px; text-align: left; color: var(--ink-hi); font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.set-row + .set-row { border-top: 1px solid var(--rule); } .set-row.is-pick { cursor: default; } button.set-row:hover, label.set-row:hover { background: var(--wash-2); }
+.set-t { flex: 1; min-width: 0; } .set-t small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--soft); }
+.set-row > b { font-weight: 600; color: var(--soft); white-space: nowrap; } .set-row > .i { width: 17px; height: 17px; flex: none; color: var(--soft); } button.set-row:focus-visible { outline-offset: -3px; }
+.set-row .seg { flex: none; background: var(--wash-2); } .set-row .seg button { min-height: 36px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.set-sw { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 42px; height: 25px; margin: 0; border-radius: var(--r-o); background: #8A93A1; cursor: pointer; transition: background 140ms ease; }
+.set-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform 140ms ease; }
+.set-sw:checked { background: #111317; } .set-sw:checked::after { transform: translateX(17px); } html[data-theme="dark"] .set-sw { background: #4A5464; } html[data-theme="dark"] .set-sw:checked { background: #5B7FB5; }
+@media (max-width: 860px) { .set-row.is-pick { flex-wrap: wrap; gap: 8px; padding-top: 12px; padding-bottom: 12px; } .set-row.is-pick .set-t, .set-row .seg { flex: 1 0 100%; } .set-row .seg button { min-height: 44px; } }
 
 </style>
 </head>
@@ -2363,7 +2398,7 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
   <symbol id="i-table" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14"/></symbol>
   <symbol id="i-photo" viewBox="0 0 24 24"><path d="M4 5.500h16v13H4zM4 16l5-5 4 4 2.500-2.500L20 17"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9.5M18.5 7H20M4 17h1.5M10.5 17H20"/><circle cx="16" cy="7" r="2.3"/><circle cx="8" cy="17" r="2.3"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -2415,12 +2450,8 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
     </div>
     <button id="btnMapOpts" class="mob-layers" type="button" data-page="mapopts" aria-label="Map layers" title="Map layers"><svg class="i"><use href="#i-layers"/></svg></button>
     <div class="brand-acts">
-      <button class="hdr-pill" id="btnCost" type="button" data-page="math" title="Change the build cost for every lot">Build cost</button>
       <button class="hdr-pill" id="btnSaved" type="button" data-tab="saved">Saved</button>
-      <button class="hdr-pill" id="btnCompare" type="button" data-page="compare" title="Compare up to 4 sites side by side">Compare</button>
-      <button class="hdr-pill is-lab" id="btnModelLab" type="button" data-open-lab hidden title="Test scoring weights and rank shifts locally">Model Lab</button>
-      <button class="hdr-ico" type="button" data-theme-flip aria-label="Switch light or dark theme" title="Toggle light / dark theme"><svg class="i"><use href="#i-theme"/></svg></button>
-      <button class="link" type="button" data-page="more">More</button>
+      <button class="hdr-pill" id="btnSettings" type="button" data-page="more"><svg class="i"><use href="#i-tune"/></svg>Settings</button>
     </div>
   </header>
 
@@ -2491,8 +2522,8 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
         </div>
         <button type="button" id="btnClearPocket" class="map-tool-btn is-gold" data-pocket-clear hidden title="Clear drawn pocket"><span>Clear pocket</span><svg class="i"><use href="#i-x"/></svg></button>
       </div>
-      <button type="button" id="btnStagePrev" class="stage-edge-btn left" data-stage-step="-1" aria-label="Previous lot" title="Previous lot (K or Left arrow)" hidden>&lsaquo;</button>
-      <button type="button" id="btnStageNext" class="stage-edge-btn right" data-stage-step="1" aria-label="Next lot" title="Next lot (J, Space, or Right arrow)" hidden>&rsaquo;</button>
+      <button type="button" id="btnStagePrev" class="stage-edge-btn left" data-stage-step="-1" aria-label="Previous lot" title="Previous lot (K or Left arrow)" hidden><svg class="i"><use href="#i-back"/></svg></button>
+      <button type="button" id="btnStageNext" class="stage-edge-btn right" data-stage-step="1" aria-label="Next lot" title="Next lot (J, Space, or Right arrow)" hidden><svg class="i"><use href="#i-next"/></svg></button>
       <div id="keysPopover" class="keys-popover" hidden>
         <div class="keys-head"><span>Speed Triage Shortcuts</span><button type="button" id="btnKeysClose" class="keys-x" data-toggle-keys aria-label="Close shortcuts">&times;</button></div>
         <div class="keys-grid">
@@ -2525,9 +2556,9 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
         </div>
         <div id="svTourHud" class="sv-tour-hud">
           <div class="sv-step-group">
-            <button type="button" class="sv-ctrl-btn" data-stage-step="-1" aria-label="Previous lot" title="Previous lot (K)">&lsaquo;</button>
+            <button type="button" class="sv-ctrl-btn" data-stage-step="-1" aria-label="Previous lot" title="Previous lot (K)"><svg class="i"><use href="#i-back"/></svg></button>
             <span id="svStageCount" class="sv-step-lbl">1 / 1</span>
-            <button type="button" class="sv-ctrl-btn" data-stage-step="1" aria-label="Next lot" title="Next lot (J / Space)">&rsaquo;</button>
+            <button type="button" class="sv-ctrl-btn" data-stage-step="1" aria-label="Next lot" title="Next lot (J / Space)"><svg class="i"><use href="#i-next"/></svg></button>
           </div>
           <div class="sv-look-group" role="group" aria-label="Street View camera angle">
             <button type="button" class="sv-ctrl-btn" data-sv-turn="-45" title="Look 45 degrees left (Q)">&lsaquo; 45&deg;</button>
@@ -2588,7 +2619,7 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
     <button type="button" data-tab="lots" aria-current="page"><svg class="i"><use href="#i-map"/></svg>Map</button>
     <button type="button" data-tab="towns"><svg class="i"><use href="#i-town"/></svg>Townships</button>
     <button type="button" data-tab="saved"><svg class="i"><use href="#i-heart"/></svg>Saved</button>
-    <button type="button" data-tab="more"><svg class="i"><use href="#i-more"/></svg>More</button>
+    <button type="button" data-tab="more"><svg class="i"><use href="#i-tune"/></svg>Settings</button>
   </nav>
 </div>
 
@@ -5114,10 +5145,7 @@ function syncHeaderCounts() {
   const nSaved = savedHere();
   const total = real(state.view === "saved" ? listFor("all") : currentList()).length;  // the same number the list shows
   if ($("navDeskCount")) $("navDeskCount").textContent = total ? total.toLocaleString() : "";
-  if ($("btnCost")) $("btnCost").textContent = `Build cost $${currentBuildCost()}`;
   if ($("btnSaved")) $("btnSaved").textContent = nSaved ? `Saved (${nSaved})` : "Saved";
-  if ($("btnCompare")) $("btnCompare").textContent = "Compare";
-  if ($("btnModelLab")) $("btnModelLab").hidden = !isPrivateBuild();
   if ($("btnClearSearch")) $("btnClearSearch").hidden = !String(state.search || "").trim();
 }
 
@@ -6156,10 +6184,6 @@ function renderAll() {
       || (b.dataset.navPane && b.dataset.navPane === pane && state.view !== "saved");
     if (active) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
-  if ($("btnModelLab")) {
-    if (pane === "lab") $("btnModelLab").setAttribute("aria-current", "page");
-    else $("btnModelLab").removeAttribute("aria-current");
-  }
 }
 let cardsSig = "", mobTab = "lots";
 /* The phone always has a first card, but nobody picked it. So no town and no street wears a ring until a person swipes or taps. */
@@ -7266,10 +7290,21 @@ function lotLines() {
 /* Tyler, Dec 30, 2026: "Give option where can turn lot lines totally off if so desired, or off except for the flagged props we desire."
    One choice for both kinds of lines: every county lot, only the lots on our list, or none. */
 const linesMode = () => state.layers.outlines === false ? "off" : state.layers.parcels === false ? "ours" : "all";
-const linePickHtml = () => `<div class="line-pick"><span>Lot lines</span><div class="seg" role="group" aria-label="Lot lines">${[["all", "All"], ["ours", "Our lots"], ["off", "Off"]].map(([k, t]) => `<button type="button" data-lines="${k}" aria-pressed="${linesMode() === k}">${t}</button>`).join("")}</div></div>`;
-function pickLines(kind) {
+const LINE_KINDS = [["all", "All"], ["ours", "Our lots"], ["off", "Off"]];
+const linePickHtml = () => `<div class="line-pick"><span>Lot lines</span>${segHtml("Lot lines", "lines", linesMode(), LINE_KINDS)}</div>`;
+function setLines(kind) {
   state.layers.outlines = kind !== "off";
   state.layers.parcels = kind === "all";
+}
+/* The photo on an open lot shows its neighbors' lines, or not. */
+function heroLines() {
+  if (!openPk || !BY_PK[openPk]) return;
+  if (state.layers.parcels) scheduleHeroLiveParcels(BY_PK[openPk]); else { heroLiveParcels = []; heroSelParcel = null; heroNbrIdx = -1; if ($("heroNbr")) { $("heroNbr").hidden = true; $("heroNbr").innerHTML = ""; } drawHeroMarks(BY_PK[openPk]); }
+}
+function pickLines(kind) {
+  setLines(kind);
+  savePrefs();
+  heroLines();
   syncLayersBadge();
   redrawLayers();
 }
@@ -11201,11 +11236,7 @@ function tellAnyLot(zoom) { if (!anyTold && zoom >= ANY_ZOOM && !openPk && state
 
 /* ---------- More pages ---------- */
 const PAGES = {
-  more: () => ["Desk tools", `<div class="menu">
-      ${[["math", "Build cost", "Change it here, and see how our numbers match real Bentley buys and sales"], ["compare", "Compare sites", "Up to four saved or top sites, side by side"], ["towns", "Township zoning offices", "Official zoning codes, maps, and planning contacts"], ["about", "Methodology & limits", "How numbers are modeled and what requires field diligence"]].map(([id, t, s]) => `<button type="button" data-page="${id}"><b>${t}</b><span>${s}</span>${icon("next")}</button>`).join("")}
-      ${isPrivateBuild() && isPhone() ? `<button type="button" data-open-lab><b>Model Lab</b><span>Try other scoring weights and see which lots move</span>${icon("next")}</button>` : ""}
-      <button type="button" data-theme-flip><b>${document.documentElement.dataset.theme === "dark" ? "Switch to light mode</b><span>Warm porcelain daylight palette" : "Switch to dark mode</b><span>Deep obsidian slate for night review"}</span></button>
-      ${ACCESS_HASH ? '<button type="button" data-lock-app><b>Lock Land Desk</b><span>Sign out on this device and require your code again</span></button>' : ""}</div>${isPhone() ? `<h3 class="map-opts">On the map</h3>${mapOptionsHtml()}` : ""}`],
+  more: () => ["Settings", settingsHtml()],
   mapopts: () => ["Map layers", mapOptionsHtml()],
   math: () => ["Build cost, checked on real Bentley sales", mathHtml()],
   compare: () => ["Compare sites", compareHtml(), true],
@@ -11214,7 +11245,46 @@ const PAGES = {
   about: () => ["Methodology & limits", aboutHtml()],
   gone: () => ["That site is off the list", `<div class="prose"><p>We made the list stricter. This site failed a check, or the likely price is too high.</p></div><button type="button" class="btn btn-main" style="margin-top:18px" data-close>See the sites that passed</button>`],
 };
-/* On a phone the map stays clear, so its settings live under More. */
+/* Tyler, Dec 30, 2026: "you can put a lot into settings, and build out a settings for this". One page, the same on a phone and a computer. */
+const PREFS_KEY = "lotsignal_bentley_prefs_v1", PREF_LAYERS = ["towns", "schools", "bentley", "comps", "fitBox", "blastRings"];
+const prefs = { keep: true, start: "both" };
+function loadPrefs() {
+  let p = {};
+  try { p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") || {}; } catch (e) {}
+  prefs.keep = p.keep !== false;
+  if (!prefs.keep) return;
+  if (["all", "ours", "off"].includes(p.lines)) setLines(p.lines);
+  PREF_LAYERS.forEach(k => { if (p.layers && typeof p.layers[k] === "boolean") state.layers[k] = p.layers[k]; });
+  if (!["roads", "sat"].includes(p.start)) return;
+  prefs.start = p.start;
+  state.mapBase = p.start === "roads" ? "plain" : "photo";
+  state.layers.roads = p.start === "roads";
+  mapPicked = true;
+}
+function savePrefs() {
+  const p = prefs.keep ? { keep: true, start: prefs.start, lines: linesMode(), layers: Object.fromEntries(PREF_LAYERS.map(k => [k, Boolean(state.layers[k])])) } : { keep: false };
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+}
+const themePick = () => { const t = localStorage.getItem(THEME_KEY); return t === "dark" || t === "auto" ? t : "light"; };
+const segHtml = (name, data, on, items) => `<div class="seg" role="group" aria-label="${name}">${items.map(([k, t]) => `<button type="button" data-${data}="${k}" aria-pressed="${on === k}">${t}</button>`).join("")}</div>`;
+function settingsHtml() {
+  const words = (t, s) => `<span class="set-t">${t}${s ? `<small>${s}</small>` : ""}</span>`;
+  const pick = (t, seg) => `<div class="set-row is-pick">${words(t)}${seg}</div>`;
+  const flip = (attr, on, t, s) => `<label class="set-row">${words(t, s)}<input type="checkbox" role="switch" class="set-sw" ${attr}${on ? " checked" : ""} /></label>`;
+  const layer = (k, t, s) => flip(`data-layer="${k}"`, state.layers[k], t, s);
+  const open = (attr, t, s, v = "") => `<button type="button" class="set-row" ${attr}>${words(t, s)}${v ? `<b>${v}</b>` : ""}${icon("next")}</button>`;
+  const box = (t, rows) => `<h3>${t}</h3><div class="set-box">${rows}</div>`;
+  return `<div class="set">${box("Look", pick("Theme", segHtml("Theme", "theme-pick", themePick(), [["light", "Light"], ["dark", "Dark"], ["auto", "Auto"]])))}${
+    box("Map", pick("Map starts on", segHtml("Map starts on", "map-start", prefs.start, [["roads", "Roads"], ["sat", "Satellite"], ["both", "Hybrid"]]))
+      + pick("Lot lines", segHtml("Lot lines", "lines", linesMode(), LINE_KINDS))
+      + layer("towns", "Town lines") + layer("schools", "School districts") + layer("bentley", "Bentley homes and office") + layer("comps", "Luxury new homes sold", "$1.35M and up")
+      + layer("fitBox", "Size of a new house on the lot") + layer("blastRings", "Rings around new homes sold", "0.4 miles"))}${
+    box("Numbers", open('data-page="math"', "Build cost", "Changes every lot", `$${currentBuildCost()} a foot`))}${
+    box("Tools", open('data-page="compare"', "Compare sites", "Up to four, side by side") + (isPrivateBuild() ? open("data-open-lab", "Model Lab", "Try other score weights") : "")
+      + open('data-page="towns"', "Zoning offices", "Codes, maps and contacts") + open('data-page="about"', "How our numbers work", "And what to check yourself"))}${
+    box("This device", flip("data-keep-prefs", prefs.keep, "Remember my map choices", "Keeps the map settings above for next time") + (ACCESS_HASH ? open("data-lock-app", "Lock Land Desk", "Ask for the code again") : ""))}</div>`;
+}
+/* The quick map menu on a phone. The same choices are in Settings. */
 function mapOptionsHtml() {
   const tick = (k, t) => `<label class="tick"><input type="checkbox" data-layer="${k}"${state.layers[k] ? " checked" : ""} /> ${t}</label>`;
   return (openPk ? tick("parcels", "Lot lines (when zoomed in)") : linePickHtml()) + tick("towns", "Town lines") + tick("schools", "School districts") + tick("bentley", "Bentley homes and office")
@@ -11581,7 +11651,10 @@ function onListChange(el) {
 const addAllBtn = list => { const n = real(list).length; return n > 1 && n <= LIST_MAX && state.view !== "saved" ? `<button type="button" class="link add-all" data-add-all>Add all ${n.toLocaleString()} to a list</button>` : ""; };
 
 /* ---------- clicks and keys ---------- */
+const nightMode = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
+if (nightMode && nightMode.addEventListener) nightMode.addEventListener("change", () => { if (themePick() === "auto") applyTheme("auto"); });
 function applyTheme(t) {
+  if (t === "auto") t = nightMode && nightMode.matches ? "dark" : "light";
   document.documentElement.dataset.theme = t === "dark" ? "dark" : "light";
   const tc = document.querySelector('meta[name="theme-color"]');
   if (tc && !document.body.classList.contains("gate-locked")) tc.content = t === "dark" ? "#0B0D11" : "#FFFFFF";
@@ -11864,7 +11937,12 @@ function onClick(e) {
     return;
   }
   if ("csv" in d) { exportFilteredCsv(); return; }
-  if ("themeFlip" in d) { const n = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; localStorage.setItem(THEME_KEY, n); applyTheme(n); if ($("page").open) openPage("more"); return; }
+  if (d.themePick || d.mapStart) {
+    t.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === t)));
+    if (d.themePick) { localStorage.setItem(THEME_KEY, d.themePick); applyTheme(d.themePick); }
+    else { prefs.start = d.mapStart; savePrefs(); pickKind(d.mapStart, false); syncLayersBadge(); }
+    return;
+  }
   if ("lockApp" in d) { lockAccessGate(); return; }
   if ("useCost" in d) { const v = sanitizeOverrideValue("buildCostSf", $("calCost").value); if (v === null) { onCostTyped($("calCost").value); return; } setBuildCost(v); costTyped = true; $("page").close(); applyTypedCost(); return; }
   if ("resetCost" in d) { setBuildCost(null); renderAll(); if (openPk) openSite(openPk); return; }
@@ -11884,11 +11962,12 @@ function boot() {
   (DATA.parcels || []).forEach(p => { BY_PK[p.property_key] = p; });
   if ($("mapKind")) $("mapKind").innerHTML = mainKindsHtml();
   markKinds();
-  if ($("btnModelLab")) $("btnModelLab").hidden = !isPrivateBuild();
   route();
 }
 function start() {
-  applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
+  applyTheme(themePick());
+  loadPrefs();
+  syncLayersBadge();
   document.addEventListener("click", onClick);
   $("page").addEventListener("close", applyTypedCost);
   document.addEventListener("input", e => {
@@ -11908,14 +11987,16 @@ function start() {
     if ("show" in d) setView(e.target.value);
     if ("town" in d) { const [county, name] = e.target.value.split("|"); go(placeHref(name ? { county, name } : null, state.pane)); }
     if (e.target.id === "townSort") { state.townSort = e.target.value; renderAll(); }
+    if ("keepPrefs" in d) { prefs.keep = e.target.checked; savePrefs(); }
     if (d.layer) {
       state.layers[d.layer] = e.target.checked;
       if (d.layer === "parcels" && e.target.checked) state.layers.outlines = true;
       if (d.layer === "hills") { pickKind(e.target.checked ? "hills" : "both", false); syncLayersBadge(); return; }
       syncLayersBadge();
+      savePrefs();
       redrawLayers();
-      if (d.layer === "parcels" && openPk && BY_PK[openPk]) { if (state.layers.parcels) scheduleHeroLiveParcels(BY_PK[openPk]); else { heroLiveParcels = []; heroSelParcel = null; heroNbrIdx = -1; if ($("heroNbr")) { $("heroNbr").hidden = true; $("heroNbr").innerHTML = ""; } drawHeroMarks(BY_PK[openPk]); } }
-      if (e.target.closest("#page") && d.layer !== "parcels") showHeroLayer(d.layer, e.target.checked);
+      if (d.layer === "parcels") heroLines();
+      if (e.target.closest("#page") && ["towns", "schools", "bentley"].includes(d.layer)) showHeroLayer(d.layer, e.target.checked);
     }
     if (e.target.id === "sort" && e.target.value) { state.tcol = ""; state.sort = e.target.value; renderAll(); }
     if (e.target.id === "stage-pick") { state.stages[openPk] = e.target.value; localStorage.setItem(STAGE_KEY, JSON.stringify(state.stages)); renderAll(); }
