@@ -1736,6 +1736,9 @@ html[data-theme="dark"] .float-recenter { background: rgba(18, 21, 26, .94); col
 .sv-float:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(0, 0, 0, .44); }
 .sv-mini-canvas { width: 100%; height: 148px; overflow: hidden; background: #181A1D; position: relative; }
 .sv-static-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sv-words { height: 100%; margin: 0; display: grid; place-items: center; padding: 0 26px; text-align: center; color: #E6EAF0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+body.is-3d .sv-float.is-none { cursor: default; }
+body.is-3d .sv-float.is-none .sv-expand-btn { display: none; }
 .sv-float-bar {
   display: flex; justify-content: space-between; align-items: center; gap: 6px;
   padding: 6px 9px; background: rgba(24, 26, 29, .94); color: #F3F4F6; font-size: 12px; font-weight: 600;
@@ -1756,6 +1759,10 @@ html[data-theme="dark"] .float-recenter { background: rgba(18, 21, 26, .94); col
 }
 .sv-stage-fallback h3 { color: #FFFFFF; font-size: 24px; }
 .sv-stage-fallback p { max-width: 380px; color: #B8C4D4; margin-top: 8px; font-size: 14px; }
+.sv-stage-fallback[hidden] { display: none; }
+#svStageNone { z-index: 40; }  /* over Google's black screen, under the small map and the buttons */
+.sv-none-go { margin-top: 18px; padding: 10px 18px; border-radius: var(--r-s); border: 0; background: #FFFFFF; color: #111317; font-size: 14px; font-weight: 700; cursor: pointer; }
+.sv-stage-drawer.is-none .sv-look-group { display: none; }
 .aerial-pip {
   position: absolute; left: 14px; bottom: 26px; z-index: 45; width: 256px;
   border-radius: var(--r-l); overflow: hidden; border: 2px solid rgba(255, 255, 255, .94);
@@ -8497,6 +8504,23 @@ function makeStreetViewPano(el, opts) {
   quickWalk(pano, el);
   return pano;
 }
+/* The big Street View on a lot with no photo used to be a black screen. */
+function sayNoStreet(p) {
+  const canvas = $("svStageCanvas"), drawer = $("svStageDrawer");
+  if (!canvas || !drawer) return;
+  let el = $("svStageNone");
+  if (drawer.classList) drawer.classList.toggle("is-none", Boolean(p));
+  if (!p) { if (el) el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "svStageNone"; el.className = "sv-stage-fallback";
+    canvas.after(el);
+  }
+  [aerialMiniCamDot, aerialMiniCamCone].forEach(x => { if (x) x.remove(); });  // no photo, so no camera on the small map
+  aerialMiniCamDot = aerialMiniCamCone = null;
+  el.innerHTML = `<div><h3>${esc(streetOf(p))}</h3><p>${NO_STREET}</p><button type="button" class="sv-none-go" data-stage3d>See it in 3D</button></div>`;
+  el.hidden = false;
+}
 function syncStageStreetView(p) {
   if (!p) return;
   syncStageTourHud(p);
@@ -8528,8 +8552,10 @@ function syncStageStreetView(p) {
     stageSvPano.addListener("position_changed", pushCam);
     stageSvPano.addListener("pov_changed", pushCam);
   }
-  resolveAimedStreetView(p).then(({ meta }) => {
+  sayNoStreet(null);
+  resolveAimedStreetView(p).then(({ meta, failed }) => {
     if (stageView !== "streetview" || (openPk || state.selectedPk) !== p.property_key) return;
+    if (!meta && !failed) { sayNoStreet(p); prefetchNextStreetView(p); return; }
     if (meta && meta.pano) {
       svAimedHeading = Number(meta.heading || 0);
       stageSvPano.setPano(meta.pano);
@@ -8603,8 +8629,20 @@ function hideSvFloatCard() {
   svCardPk = "";
   const el = $("svFloatCard");
   if (el) { el.hidden = true; el.dataset.stageSv = ""; }
+  svCardWords("");
   const c = $("svMiniCanvas");
   if (c) c.innerHTML = "";
+}
+/* Google has no street photo near some lots. Then the box stays, says so in words, and its button opens 3D. Never Google's gray "Sorry" picture. The phone says the same words. */
+const NO_STREET = "Google has no street photo near this lot.";
+function svCardWords(words, none = false) {
+  const el = $("svFloatCard"), miniEl = $("svMiniCanvas"), go = el && el.querySelector(".sv-expand-btn");
+  if (!el || !miniEl) return;
+  el.classList.toggle("is-none", none);
+  if (none) el.dataset.svNone = ""; else delete el.dataset.svNone;
+  el.setAttribute("aria-label", none ? `${NO_STREET} Open 3D` : "Open Street View");
+  if (go) go.innerHTML = none ? "See in 3D &rarr;" : "Street View &rarr;";
+  if (words) miniEl.innerHTML = `<p class="sv-words">${esc(words)}</p>`;
 }
 
 function updateSvFloatCard(p) {
@@ -8620,13 +8658,13 @@ function updateSvFloatCard(p) {
   const oldImg = miniEl.querySelector("img");
   if (oldImg && svMetaCache[p.property_key] === undefined) oldImg.style.opacity = "0.28";
   el.hidden = false;
-  resolveAimedStreetView(p).then(({ meta }) => {
+  resolveAimedStreetView(p).then(({ meta, failed }) => {
     if (svCardPk !== p.property_key || state.pane !== "map" || stageView === "streetview" || isPhone()) return;  // another lot, or the photo is closed
-    const imgUrl = meta
-      ? buildGsvImageUrl(meta, 0, "484x284")
-      : `https://maps.googleapis.com/maps/api/streetview?size=484x284&location=${Number(p.lat).toFixed(6)},${Number(p.lon).toFixed(6)}&fov=85&pitch=2&source=outdoor&key=${encodeURIComponent(state.gsvKey)}`;
-    miniEl.innerHTML = `<img src="${imgUrl}" alt="Street View" class="sv-static-img" style="opacity:0;transition:opacity 0.14s ease;" onload="this.style.opacity=1" />`;
     el.hidden = false;
+    if (!meta) { svCardWords(failed ? "The street photo did not load. Tap to try again." : NO_STREET, !failed); return; }
+    svCardWords("");
+    miniEl.innerHTML = `<img src="${buildGsvImageUrl(meta, 0, "484x284")}&return_error_code=true" alt="Street View" class="sv-static-img" style="opacity:0;transition:opacity 0.14s ease;" onload="this.style.opacity=1" />`;
+    miniEl.firstChild.onerror = () => { if (svCardPk === p.property_key) svCardWords("The street photo did not load. Tap to try again."); };
   }).catch(() => {});
 }
 
@@ -11429,6 +11467,7 @@ function onClick(e) {
   if ("clearBlastPocket" in d) { state.activePocketId = ""; state.railTab = mobTab = "pockets"; viewBox = null; hideMapHoverPill(); hideSvFloatCard(); renderAll(); fitMap(); toTop(); return; }
   if ("clearContext" in d) { clearMapSelection(); return; }
   if ("stageStep" in d) { stageStep(Number(d.stageStep)); return; }
+  if ("svNone" in d) { if (!is3d) enter3dView(d.stageSv || openPk); return; }
   if ("stage3d" in d || t.id === "btnStage3d") { if (is3d) exit3dTo2d(17); else enter3dView(); return; }
   if ("orbit3d" in d || t.id === "btnOrbit3d") { toggle3dOrbit(); return; }
   if ("rotate3d" in d) { rotate3dAroundTarget(Number(d.rotate3d) || 90); return; }
