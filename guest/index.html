@@ -2310,6 +2310,33 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
 .lab-slider input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: var(--r-o); background: var(--ink-hi); }
 
 
+/* ---------- Tyler, 2026-12-30: the property page was "kinda disjointed". One order on every lot: the money, the warnings, the lot, the owner, the checks, the sales. One gap between parts, one line style inside them ---------- */
+.site .anchor-bar { display: flex; flex-wrap: wrap; gap: 0 5px; margin-top: 3px; padding: 0; background: none; color: var(--soft); font-size: 13px; font-weight: 500; } .site .anchor-bar b { color: var(--ink); font-weight: 600; }
+.site .kpi-strip { margin-top: 14px; } .kpi-more { grid-column: 1 / -1; margin: 0; padding: 9px 12px; border-top: 1px solid var(--bar); font-size: 13px; color: var(--soft); } .kpi-more b { color: var(--ink-hi); font-family: var(--sans); font-weight: 700; letter-spacing: 0; }
+.dpanel[data-dpanel="overview"] > * + * { margin-top: 24px; } .dpanel > .note p + p { margin-top: 8px; }
+.facts .dpanel h2 { font-size: 17px; margin-bottom: 8px; } .fine { margin-top: 10px; font-size: 13px; }
+.lot-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+.lot-facts div { padding: 8px 0; border-top: 1px solid var(--rule); min-width: 0; }
+.lot-facts dt { font-size: 12.5px; color: var(--soft); font-weight: 500; } .lot-facts dd { margin-top: 1px; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--ink-hi); overflow-wrap: anywhere; }
+.dpanel .snap-strip { margin: 10px 0 0; } .dpanel .grade-why { margin-top: 10px; font-size: 14px; }
+.dpanel .who-owns { padding: 13px 15px; border-color: transparent; background: var(--canvas); } .who-owns h2 { font-size: 17px; }
+.dpanel .kill { gap: 0; } .dpanel .kill li { padding: 9px 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; }
+.dpanel .checks { border: 0; border-radius: 0; padding: 0; background: none; } .dpanel .checks div { grid-template-columns: 96px minmax(0, 1fr); padding: 9px 0; } .dpanel .checks div:first-child { border-top: 1px solid var(--rule); }
+.see-all { margin-top: 8px; min-height: 36px; font-size: 14px; font-weight: 600; } .dpanel .quick-links { margin-top: 0; }
+@media (min-width: 861px) {
+  .site .has-dock .btns, .site .btns { display: flex; gap: 6px; margin-top: 10px; } .site .btns .btn { flex: 1 1 auto; min-height: 36px; height: 36px; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+  .site .dtabs { margin-top: 12px; top: -24px; } body[data-pane="map"][data-open="true"] #site .dtabs { top: -16px; }  /* nothing shows through above the tabs */
+  /* Pass, Drive By and Hot take two rows, not three, so more of the lot shows */
+  .triage-dock { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .triage-dock-btns { grid-column: 1 / -1; } .triage-dock-hint > span { display: none; } .keys-inline-btn { height: 26px; }
+  .any-lot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; } .any-lot > * + * { margin-top: 0; } .any-see { position: sticky; top: 0; }
+}
+@media (min-width: 861px) and (min-height: 620px) { .any-lot .shot { aspect-ratio: 840 / 760; } }
+@media (max-width: 860px) { .has-dock .btns { display: grid; grid-template-columns: auto auto auto auto; gap: 6px; margin-top: 10px; } .has-dock .btns .btn { padding: 0 8px; font-size: 13px; white-space: nowrap; } }
+.any-know > * + *, .any-see > * + * { margin-top: 12px; } .any-lot .any-know h3 { font-size: 17px; margin: 20px 0 6px; } .any-lot .any-know > h3 + * { margin-top: 0; }
+.any-lot .any-checks li { grid-template-columns: 18px 112px minmax(0, 1fr); } .any-lot .any-checks li:first-child, .any-lot .any-near a:first-child { border-top: 1px solid var(--rule); }
+.any-links { gap: 8px; } .any-links .btn { flex: 1 1 0; }
+.new-ver { position: fixed; left: 50%; top: calc(64px + var(--top)); transform: translateX(-50%); z-index: 900; min-height: 44px; padding: 0 18px; border-radius: var(--r-l); background: #111317; color: #FFFFFF; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow-lg); } .new-ver b { font-family: var(--sans); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } .new-ver[hidden] { display: none; }
+
 </style>
 </head>
 <body data-pane="map">
@@ -2564,6 +2591,7 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
 </div>
 
 <div id="toast" class="toast" role="status" hidden></div>
+<button type="button" id="newVer" class="new-ver" hidden>New version ready. <b>Update</b></button>
 
 <dialog id="filters" class="sheet" aria-labelledby="filtersTitle"></dialog>
 <dialog id="page" class="sheet is-page" aria-labelledby="pageTitle"></dialog>
@@ -4077,7 +4105,7 @@ function nextDoorDetail(p) {
   return `County records point to the same owner on ${names.join("; ")}. That is a hint, not proof.${when}`;
 }
 
-function killAnswers(p, econ) {
+function killAnswers(p, econ, all = false) {
   const out = [];
   if (isTrapSite(p)) return (p.case_study.findings || []).slice(0, 3).map(String);
   const floor = getFloorInfo(p);
@@ -4117,7 +4145,7 @@ function killAnswers(p, econ) {
   if (p.slope_risk === "unchecked") out.push("Steep ground not checked yet.");
   if (!p.next_door) out.push("Owner next door not checked yet.");
   if (p.is_vacant && !nextDoor) out.push("Confirm it is its own lot on the deed, not part of the lot next door.");
-  return out.slice(0, nextDoor ? 5 : 4).concat("The owner has not been asked. Nobody knows if it is for sale.");
+  return out.slice(0, all ? out.length : nextDoor ? 5 : 4).concat("The owner has not been asked. Nobody knows if it is for sale.");
 }
 
 /* Tight: it still makes money at the likely price, but less than the profit you want. Same rule as price_fit in underwriting.py. */
@@ -5731,7 +5759,7 @@ function swipeTip() {
 }
 function showDtab(id) {
   dtabNow = id;
-  document.querySelectorAll("[data-dtab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.dtab === id)));
+  document.querySelectorAll(".dtabs [data-dtab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.dtab === id)));
   document.querySelectorAll("[data-dpanel]").forEach(p => { p.hidden = p.dataset.dpanel !== id; });
 }
 function goneHtml() {
@@ -6400,7 +6428,7 @@ function initGoogleMap() {
     fitMap(false);
     if (openPk && BY_PK[openPk] && BY_PK[openPk].lat != null && state.pane === "map" && !isPhone()) updateSvFloatCard(BY_PK[openPk]);
     gmap.addListener("idle", () => {
-      evenLines(gmap, [...gTownPolys, ...gAreaPolys, ...gPocketPolys, ...gParcelPolys, ...gBlastCircles, gFitBoxPoly, gFarLines]);
+      evenLines(gmap, [...gTownPolys, ...gAreaPolys, ...gPocketPolys, ...gParcelPolys, ...gBlastCircles, gFitBoxPoly, gFarLines, gFarEdge, gNearEdge]);
       fillGaps(gmap, $("map"));
       markClose();
       syncGoogleAutoSat();
@@ -7135,7 +7163,7 @@ function drawGooglePins() {
 /* Double-stroke Lower Merion parcel halos (dark #0B0D10 halo under crisp #FFFFFF selected / #FFE600 idle / verdict colors). */
 /* Tyler, Dec 30, 2026: "lot lines really tough to see here" and "The farther out the thinner and in the thicker.. but not too thick!!"
    Pale yellow got lost on fall trees. Now it is a bright yellow with a dark edge, and a light tint inside that fades as you come closer, so the ground stays easy to see. */
-const lotSlim = m => { const z = (m && typeof m.getZoom === "function" && m.getZoom()) || 17; return z < 17 ? Math.max(.7, .7 + .3 * (z - 15) / 2) : Math.min(1.1, 1 + .1 * (z - 17) / 2); };
+const lotSlim = m => { const z = (m && typeof m.getZoom === "function" && m.getZoom()) || 17; return z < 17 ? Math.max(.72, .72 + .28 * (z - 15) / 2) : Math.min(1.1, 1 + .1 * (z - 17) / 2); };
 const lotTint = m => { const z = (m && typeof m.getZoom === "function" && m.getZoom()) || 17; return Math.max(.12, Math.min(.38, .38 - .26 * (z - 15.5) / 3)); };
 function getLotPolyStyle(p, isSel, isHover) {
   const v = getVerdict(p.property_key), k = lotSlim(gmap), tint = lotTint(gmap);
@@ -7148,7 +7176,7 @@ function getLotPolyStyle(p, isSel, isHover) {
   if (v === "hot") return { stroke: "#4ADE80", fill: "#22C55E", fillOp: Math.max(.2, tint), strokeOp: 1, weight: 1.9 * k, haloW: 4.1 * k, haloOp: .92, zIndex: 22 };
   if (v === "drive") return { stroke: "#60A5FA", fill: "#3B82F6", fillOp: Math.max(.2, tint), strokeOp: 1, weight: 1.9 * k, haloW: 4.1 * k, haloOp: .92, zIndex: 20 };
   if (v === "pass") return { stroke: "#CBD5E1", fill: "#94A3B8", fillOp: .06, strokeOp: .45, weight: 1.2 * k, haloW: 0, haloOp: 0, zIndex: 6 };
-  return { stroke: "#FFE600", fill: "#FFF27A", fillOp: tint, strokeOp: 1, weight: 1.8 * k, haloW: 4 * k, haloOp: .95, zIndex: 14 };
+  return { stroke: "#FFE600", fill: "#FFF27A", fillOp: tint, strokeOp: 1, weight: 2.15 * k, haloW: 4.5 * k, haloOp: .95, zIndex: 14 };
 }
 function applyLotPolyStyle(pk, isHover = false) {
   if (!pk || !gLotPolys.has(pk) || !BY_PK[pk]) return;
@@ -9041,7 +9069,10 @@ function versusHtml(p) {
 }
 function killsHtml(p) {
   const econ = computeDynamicEconomics(p);
-  const items = killAnswers(p, econ).filter(k => k !== NOT_LISTED);
+  const bad = siteChecks(p).filter(c => c.s !== "ok").map(c => c.k), floor = getFloorInfo(p);
+  const below = [["Flood", /mapped flood zone|FEMA floodway/], ["Wetland", /^Mapped wetland/], ["History", /historic district/], ["Slope", /^Very steep|^Steep ground/]];
+  const items = killAnswers(p, econ, true).filter(k => k !== NOT_LISTED && (isTrapSite(p) || !(/^The home price may be too high/.test(k) || floor && k === floor.text || below.some(([row, says]) => bad.includes(row) && says.test(k)))));
+  if (!items.length) return `<p>Nothing big on the public maps. The town and a survey still decide.</p>`;
   return `<ul class="kill">${items.map(k => `<li>${icon("warn")}<span>${esc(plain(k))}</span></li>`).join("")}</ul>`;
 }
 /* Same four answers as the PDF (fine, careful, problem, not checked), in plain words. Unknown is never shown as fine. */
@@ -9066,7 +9097,7 @@ function siteChecks(p) {
 }
 function checksHtml(p) {
   const ic = { ok: "check", warn: "warn", risk: "x", pending: "wait" };
-  return `<dl class="checks">${siteChecks(p).map(c => `<div class="${c.s === "warn" ? "warn-c" : c.s}"><dt>${c.k}</dt><dd>${icon(ic[c.s] || "wait")}<span>${esc(c.v)}</span></dd></div>`).join("")}</dl>`;
+  return `<dl class="checks">${siteChecks(p).map((c, i) => ({ ...c, at: ["risk", "warn", "pending", "ok"].indexOf(c.s) * 10 + i })).sort((a, b) => a.at - b.at).map(c => `<div class="${c.s === "warn" ? "warn-c" : c.s}"><dt>${c.k}</dt><dd>${icon(ic[c.s] || "wait")}<span>${esc(c.v)}</span></dd></div>`).join("")}</dl>`;
 }
 const pairs = (rows) => `<dl class="pairs">${rows.filter(r => r && r[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 const fold = (title, body) => body ? `<details class="fold"><summary>${title}${icon("next")}</summary><div class="fold-in">${body}</div></details>` : "";
@@ -9760,8 +9791,8 @@ function drawMainLiveParcels() {
   gParcelKept = new Map();
   gParcelPolys = [];
   const wipe = () => had.forEach(poly => poly.setMap(null));
-  if (gFarLines) setLine(gmap, gFarLines, farLook());
-  if (!gmap || state.pane !== "map" || state.layers.parcels === false || !linesOn(gmap.getZoom() || 0)) { wipe(); if (gmap) drawNumbers("main", gmap, []); return; }
+  if (gmap) fitFar();
+  if (!gmap || state.pane !== "map" || state.layers.parcels === false || !linesOn(gmap.getZoom() || 0)) { wipe(); drawNearEdge([]); if (gmap) drawNumbers("main", gmap, []); return; }
   drawNumbers("main", gmap, gLiveParcels);
   const satOrDark = state.mapBase === "photo" || gAutoSat || document.documentElement.dataset.theme === "dark";
   gLiveParcels.forEach(q => {
@@ -9779,7 +9810,7 @@ function drawMainLiveParcels() {
         ? { strokeColor: satOrDark ? "#7DD3FC" : "#2563EB", strokeOpacity: 1, strokeWeight: 2.2, fillColor: satOrDark ? "#38BDF8" : "#3B82F6", fillOpacity: .24, zIndex: 15 }
         : inDesk
           ? { strokeColor: satOrDark ? "#F5D061" : "#9E7E2E", strokeOpacity: .82, strokeWeight: 1.3, fillColor: "#EBD59C", fillOpacity: .07, zIndex: 5 }
-          : { strokeColor: satOrDark ? "#FDFBF7" : "#475569", strokeOpacity: satOrDark ? .72 : .4, strokeWeight: 1, fillColor: "#FFFFFF", fillOpacity: .01, zIndex: 4 }),
+          : { strokeColor: satOrDark ? "#FDFBF7" : "#475569", strokeOpacity: satOrDark ? .95 : .55, strokeWeight: 1.25, fillColor: "#FFFFFF", fillOpacity: .01, zIndex: 4 }),
     };
     const poly = drawLine(gmap, { ...look, strokeWeight: look.strokeWeight * lotSlim(gmap) });
     poly.full = look.strokeWeight;
@@ -9796,6 +9827,7 @@ function drawMainLiveParcels() {
     gParcelPolys.push(poly);
   });
   wipe();
+  drawNearEdge(gLiveParcels.filter(q => Array.isArray(q.polygon) && q.polygon.length >= 3 && !BY_PK[q.property_key]));
 }
 function showLotCap(on) { if ($("lotCapHint")) $("lotCapHint").hidden = !on; }
 /* How close in the lot lines start. The same piece of ground holds about the same number of lots,
@@ -9825,9 +9857,21 @@ const farZoom = () => Math.max(15, lotZoom() - 1.4);
 const farOn = () => { const z = (gmap && gmap.getZoom()) || 0; return state.pane === "map" && state.layers.parcels !== false && z >= farZoom() && z < lotZoom(); };
 function farLook() {
   const light = state.mapBase === "photo" || gAutoSat || document.documentElement.dataset.theme === "dark";
-  return { strokeColor: light ? "#FFFFFF" : "#475569", strokeOpacity: light ? .72 : .4, strokeWeight: lotSlim(gmap) };
+  return { strokeColor: light ? "#FFFFFF" : "#475569", strokeOpacity: light ? .95 : .55, strokeWeight: 1.25 * lotSlim(gmap) };
 }
-function dropFarLines() { farSeq++; if (gFarLines) gFarLines.setMap(null); gFarLines = null; }
+/* Tyler, Dec 30, 2026: "The lot lines are so faint still". White alone gets lost on fall trees, so a soft dark edge lies under it. That makes it clear without making it fat. */
+const edgeLook = () => ({ strokeColor: "#0B0F16", strokeOpacity: .5, strokeWeight: 2.7 * lotSlim(gmap) });
+const onPhotoMap = () => state.mapBase === "photo" || gAutoSat;
+const lotEdge = paths => onPhotoMap() && paths.length ? drawLine(gmap, { paths, ...edgeLook(), fillOpacity: 0, clickable: false, zIndex: 2 }) : null;
+let gNearEdge = null, gFarEdge = null;
+function drawNearEdge(lots) {
+  const key = lots.length ? `${onPhotoMap()} ${lots.map(q => q.property_key).join()}` : "";
+  if (gNearEdge && gNearEdge.key === key) { if (Math.abs(gNearEdge.wide - edgeLook().strokeWeight) > .02) setLine(gmap, gNearEdge, edgeLook()); return; }
+  if (gNearEdge) gNearEdge.setMap(null);
+  gNearEdge = key ? lotEdge(lots.map(q => toGPaths(q.polygon))) : null;
+  if (gNearEdge) gNearEdge.key = key;
+}
+function dropFarLines() { farSeq++; [gFarLines, gFarEdge].forEach(l => { if (l) l.setMap(null); }); gFarLines = gFarEdge = null; }
 async function askFarLines(cty, box, signal) {
   const [w, s, e, n] = box, had = farBoxes.find(c => c.cty === cty && c.box[0] <= w && c.box[1] <= s && c.box[2] >= e && c.box[3] >= n);
   if (had) return had;
@@ -9853,6 +9897,7 @@ async function askFarLines(cty, box, signal) {
   return out;
 }
 /* What is drawn stays until the new lines are here, so the map never blinks. */
+function fitFar() { if (gFarLines) setLine(gmap, gFarLines, farLook()); if (gFarEdge) setLine(gmap, gFarEdge, edgeLook()); }
 async function drawFarLines() {
   const seq = ++farSeq, box = farOn() ? boundsFromGoogle(gmap, .12) : null;
   if (farAbort) try { farAbort.abort(); } catch {}
@@ -9862,10 +9907,11 @@ async function drawFarLines() {
   const got = (await Promise.all(countiesForBounds(box, "").map(cty => askFarLines(cty, box, signal).catch(() => null)))).filter(Boolean);
   if (seq !== farSeq || !farOn() || !got.length) return false;
   if (!gFarLines || gFarLines.from.length !== got.length || gFarLines.from.some((x, i) => x !== got[i])) {
-    const old = gFarLines, paths = got.flatMap(x => x.rings);
+    const old = [gFarLines, gFarEdge], paths = got.flatMap(x => x.rings);
+    gFarEdge = lotEdge(paths);
     gFarLines = paths.length ? Object.assign(drawLine(gmap, { paths, ...farLook(), fillOpacity: 0, clickable: false, zIndex: 3 }), { from: got }) : null;
-    if (old) old.setMap(null);
-  } else setLine(gmap, gFarLines, farLook());
+    old.forEach(l => { if (l) l.setMap(null); });
+  } else fitFar();
   showLotCap(got.some(x => x.more));
   return true;
 }
@@ -9881,7 +9927,7 @@ function scheduleMainLiveParcels() {
   tellAnyLot(z);
   const box = lotLineBox(z);
   const close = () => { if (seq === mainLiveSeq && !box && (gParcelPolys.length || gLiveParcels.length)) { gLiveParcels = []; gSelMainParcel = null; drawMainLiveParcels(); } };
-  if (farOn()) { if (gFarLines) setLine(gmap, gFarLines, farLook()); farTimer = setTimeout(() => drawFarLines().catch(() => false).then(close), 200); }
+  if (farOn()) { fitFar(); farTimer = setTimeout(() => drawFarLines().catch(() => false).then(close), 200); }
   else if (z < lotZoom()) { dropFarLines(); close(); }
   if (!box) return;
   const immediate = parcelsInBox(box);
@@ -9894,6 +9940,7 @@ function scheduleMainLiveParcels() {
       if (seq !== mainLiveSeq || !gmap || state.pane !== "map" || !linesOn(gmap.getZoom() || 0)) return;
       gLiveParcels = got;
       drawMainLiveParcels();
+      freshLotFacts();
       if (!farOn()) { dropFarLines(); showLotCap(Boolean(got.capped)); }
     } catch { /* aborted or offline */ }
   }, 200);
@@ -10345,26 +10392,53 @@ function streetUrl(p) { return `https://www.google.com/maps/@?api=1&map_action=p
 
 /* The three cards at the top. Redrawn when a number changes, so they never disagree with the math below. */
 function kpiHtml(p) {
-  const econ = computeDynamicEconomics(p), trap = isTrapSite(p), room = roomInfo(p, econ);
-  const yieldVal = trap ? "Hold" : (econ.lots > 1 ? `${econ.lots} homes` : "1 home");
-  const yieldSub = trap ? "Town review" : `${econ.lots > 1 ? "All sell for" : "Sells for"} ${fmtShortMoney(econ.estGdv)}`;
-  const roomSub = trap ? "Not simple lot" : (p.assessment_proxy_unreliable ? (p.is_act_319 ? "Farm rate" : "Est. (DelCo GIS offline)") : econ.proxyUnreliable ? "Price not known" : `Likely ${fmtShortMoney(econ.likelyPrice)}`);
-  return `<div class="kpi-card"><span>Pay up to</span><strong${trap ? ' class="no-bid"' : ""}>${trap ? "Do not bid" : payText(econ)}</strong><small>${trap ? "Case study" : `At $${econ.buildCostSf}/sq ft`}</small></div>
-    <div class="kpi-card"><span>${!trap && priceIsTight(econ) ? "Tight by" : "Room"}</span><strong class="${trap ? "no-bid" : room.cls}">${trap ? "Pass" : (econ.spread != null && !econ.proxyUnreliable ? (econ.spread >= 0 ? "+" + fmtShortMoney(econ.spread) : (priceIsTight(econ) ? "" : "-") + fmtShortMoney(-econ.spread)) : "Unknown")}</strong><small>${roomSub}</small></div>
-    <div class="kpi-card"><span>Homes</span><strong>${yieldVal}</strong><small>${yieldSub}</small></div>`;
+  const econ = computeDynamicEconomics(p), trap = isTrapSite(p), room = roomInfo(p, econ), known = econ.spread != null && !econ.proxyUnreliable, tight = !trap && priceIsTight(econ);
+  const why = p.is_act_319 ? "Farm tax rate" : p.county === "Delaware" ? "County site is down" : "Price not known";
+  const card = (k, v, cls, s) => `<div class="kpi-card"><span>${k}</span><strong${cls ? ` class="${cls}"` : ""}>${v}</strong><small>${s}</small></div>`;
+  if (trap) return card("Pay up to", "Do not bid", "no-bid", "Case study") + card("Room", "Pass", "no-bid", "Not simple lot") + card("Homes", "Hold", "", "Town review");
+  return card("Pay up to", payText(econ), "", "Most for the land")
+    + card("Likely price", known && econ.likelyPrice ? fmtShortMoney(econ.likelyPrice) : "Not known", "", known ? "Our guess" : why)
+    + card(tight ? "Tight by" : "Room", known ? (econ.spread >= 0 ? "+" + fmtShortMoney(econ.spread) : (tight ? "" : "-") + fmtShortMoney(-econ.spread)) : "Unknown", known ? room.cls : "", known ? "What is left" : why)
+    + `<p class="kpi-more"><b>${some(econ.lots > 1 ? econ.lots : 1, "new home")}</b>, ${econ.lots > 1 ? "all sell" : "sells"} for <b>${fmtShortMoney(econ.estGdv)}</b>. Build cost <b>$${econ.buildCostSf}</b> a sq ft.</p>`;
 }
+/* Everything to know before trusting the price, in one box. */
+function headsUpHtml(p, floor) {
+  const say = [
+    isTrapSite(p) && ["Do not bid on this one.", "The math looks great, but the town file says it is not a simple building lot. We keep it here to show what our checks catch. It is left out of every total."],
+    p.hand_checked_note && ["Check this first.", `${esc(p.hand_checked_note)}.`],
+    floor && ["Home price not proven.", `We used our ${fmtShortMoney(p.target_arv)} minimum. Nearby sales support about ${fmtShortMoney(floor.evidence)}. At that price the most you can pay is ${floor.payAtEvidence}.`],
+    edgeText(p) && ["This price may be too high.", edgeText(p)],
+  ].filter(Boolean);
+  return say.length ? `<div class="note">${say.map(([b, t]) => `<p><strong>${b}</strong> ${t}</p>`).join("")}</div>` : "";
+}
+/* The lot and the house on it. The county map often knows the size and year of a house that our list does not, so what it says is added when it answers. */
+function lotFactsHtml(p) {
+  const live = liveParcelStore.get(p.property_key) || {}, sf = Number(p.sfla || live.sfla || 0), yr = p.year_built || live.year_built, baths = Number(p.baths || 0) + Number(p.half_baths || 0) / 2;
+  const house = [sf ? `${sf.toLocaleString()} sq ft` : "", yr ? `built ${yr}` : "", p.bedrooms ? `${p.bedrooms} bed` : "", baths ? `${baths} bath` : ""].filter(Boolean).join(", ");
+  const empty = p.is_vacant || p.is_accessory_improved, sale = getLastSaleInfo(p).text, min = Number(p.zoning_min_lot_sf || 0);
+  const rows = [
+    ["There now", p.is_vacant ? emptyWords(p) : p.is_accessory_improved ? "No house. A shed, garage or court" : house || "A house. Size not on file"],
+    empty ? null : ["House condition", HOUSE_GRADES[p.house_grade] || "Not graded yet"],
+    ["Last sale", sale.charAt(0).toUpperCase() + sale.slice(1)],
+    ["County value", p.assessment_proxy_unreliable ? (p.is_act_319 ? "Farm tax rate, no guide" : "County site is down") : fmtMoney(p.est_market_value)],
+    ["Yearly tax", p.est_total_annual_tax ? `About ${fmtMoney(p.est_total_annual_tax)}` : "Not known"],
+    ["Zoning", `${plain(p.zoning || "Not confirmed")}${min ? `, asks ${(min / 43560).toFixed(2)} acres` : ""}`],
+    ["Looks buildable", usableText(p).replace(/^About ([\d.]+) of \1 acres$/, "Almost all of it")],
+    ["Road front", frontageText(p).replace(/^Road front not measured, lot is about (.+?) across on the map$/, "Not measured. Lot is about $1 across")],
+    ["Schools", p.district],
+    ["Parcel number", p.parcel_dashed],
+  ].filter(r => r && r[1]);
+  return `<dl class="lot-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+}
+function freshLotFacts() { const el = $("lotFacts"); if (el && openPk && BY_PK[openPk]) { const html = lotFactsHtml(BY_PK[openPk]); if (el.innerHTML !== html) el.innerHTML = html; } }
+const salesHtml = comps => `<ul class="sales">${comps.map(c => `<li><b>${esc(c.address)}</b><b>${fmtShortMoney(c.price)}</b><span>${[c.new_build ? (c.year_built ? "New build (" + c.year_built + ")" : "New build") : "", c.sfla ? Number(c.sfla).toLocaleString() + " sq ft" : "", c.acres ? c.acres.toFixed(2) + " acres" : "", c.dist_mi != null ? c.dist_mi + " miles away" : ""].filter(Boolean).join(", ")}</span><span>${esc(fmtDay(c.sale_date))}</span></li>`).join("")}</ul>`;
 function snapshotHtml(p) {
   if (isTrapSite(p)) return "";
-  const pills = [], chk = siteChecks(p);
+  const pills = [];
   if (isBest(p)) pills.push(`<span class="snap is-gold">Top priority</span>`);
   if (p.is_side_lot) pills.push(`<span class="snap is-motiv">Side yard of the house next door</span>`);
   const grade = !p.is_side_lot && HOUSE_GRADES[p.house_grade];
-  if (grade) pills.push(`<span class="snap${p.house_grade === "rough" ? " is-motiv" : ""}">${grade}</span>`);
-  for (const ms of motivatedSignals(p).filter(t => !/^Rough house/.test(t)).slice(0, 2)) pills.push(`<span class="snap is-motiv">${esc(ms)}</span>`);
-  if (chk.slice(0, 4).every(c => c.s === "ok")) pills.push(`<span class="snap is-ok">${icon("check")}Clear env checks</span>`);
-  if (p.utility_status === "Public Water + Public Sewer") pills.push(`<span class="snap">Public water &amp; sewer</span>`);
-  if (p.traffic_tier === "quiet") pills.push(`<span class="snap">Quiet street</span>`);
-  if (Number(p.luxury_comps_count || 0) >= 10) pills.push(`<span class="snap">${Number(p.luxury_comps_count).toLocaleString()} nearby comps</span>`);
+  for (const ms of motivatedSignals(p).filter(t => !/^Rough house/.test(t)).slice(0, 5)) pills.push(`<span class="snap is-motiv">${esc(ms)}</span>`);
   return (pills.length ? `<div class="snap-strip">${pills.slice(0, 5).join("")}</div>` : "") + (grade || (!p.is_side_lot && seenFromAbove(p)) ? `<p class="grade-why">${esc(p.house_grade_why)}</p>` : "");
 }
 const topHtml = p => {
@@ -10453,12 +10527,7 @@ function siteHtml(p) {
       </div>
       ${p.nearest_bentley_ref ? `<div class="anchor-bar"><b>${Number(p.nearest_bentley_ref.dist_mi).toFixed(1)} mi</b><span>from ${esc(plain(p.nearest_bentley_ref.label).replace(/^Bentley [^:]+:\s*/i, "Bentley ")).replace(/ (\([^)]*\))$/, " <span>$1</span>")}</span></div>` : ""}
       <div class="kpi-strip" id="kpis">${kpiHtml(p)}</div>
-      <div class="btns">${p.county_gis_url ? `<a class="btn" href="${esc(p.county_gis_url)}" target="_blank" rel="noopener">County Record ${icon("out")}</a>` : ""}${saveBtn(p, "btn", "Save")}${trap ? "" : `<a class="btn" href="https://www.zillow.com/homes/${encodeURIComponent(String(p.full_address || streetOf(p)).trim().replace(/\s+/g, "-"))}_rb/" target="_blank" rel="noopener">Open on Zillow ${icon("out")}</a>`}${GUEST ? `<button type="button" class="btn" data-page="compare"><span class="plus">+</span> Compare</button>` : `<button type="button" class="btn btn-main" data-pdf>${icon("pdf")}1-Page PDF</button>`}</div>
-      ${trap ? `<div class="note"><strong>Do not bid on this one.</strong> The math looks great, but the town file says it is not a simple building lot. We keep it here to show what our checks catch. It is left out of every total.</div>` : ""}
-      ${p.hand_checked_note ? `<div class="note"><strong>Check this first.</strong> ${esc(p.hand_checked_note)}.</div>` : ""}
-      ${floor ? `<div class="note"><strong>Home price not proven.</strong> We used our ${fmtShortMoney(p.target_arv)} minimum. Nearby sales support about ${fmtShortMoney(floor.evidence)}. At that price the most you can pay is ${floor.payAtEvidence}.</div>` : ""}
-      ${edgeText(p) ? `<div class="note"><strong>This price may be too high.</strong> ${edgeText(p)}</div>` : ""}
-      ${ownerHtml(p)}
+      <div class="btns">${saveBtn(p, "btn", "Save")}${GUEST ? `<button type="button" class="btn" data-page="compare"><span class="plus">+</span> Compare</button>` : `<button type="button" class="btn" data-pdf aria-label="1-Page PDF" title="1-Page PDF">${icon("pdf")}PDF</button>`}${p.county_gis_url ? `<a class="btn" href="${esc(p.county_gis_url)}" target="_blank" rel="noopener">County Record</a>` : ""}${trap ? "" : `<a class="btn" href="https://www.zillow.com/homes/${encodeURIComponent(String(p.full_address || streetOf(p)).trim().replace(/\s+/g, "-"))}_rb/" target="_blank" rel="noopener" aria-label="Open on Zillow" title="Open on Zillow">Zillow</a>`}</div>
       <div class="dtabs" role="tablist" aria-label="Property sections">
         <button type="button" role="tab" data-dtab="overview" aria-selected="true">Overview</button>
         <button type="button" role="tab" data-dtab="numbers" aria-selected="false">Numbers</button>
@@ -10466,18 +10535,21 @@ function siteHtml(p) {
         <button type="button" role="tab" data-dtab="records" aria-selected="false">Records</button>
       </div>
       <div class="dpanel" data-dpanel="overview">
-        ${snapshotHtml(p)}
+        ${headsUpHtml(p, floor)}
+        <section><h2>The lot today</h2><div id="lotFacts">${lotFactsHtml(p)}</div>${snapshotHtml(p)}</section>
+        ${ownerHtml(p)}
         <section><h2>${trap ? "What killed it" : "What could kill it"}</h2><div id="kills">${killsHtml(p)}</div>
-          <p class="soft" style="margin-top:12px;font-size:14px">${NOT_LISTED}</p>
+          <p class="soft fine">${NOT_LISTED}</p>
           ${trap ? `<div class="outs">${out(p.case_study.report_url, "Read the town report")}</div>` : ""}</section>
         <section><h2>First checks</h2>${checksHtml(p)}</section>
-        <section><h2>External maps &amp; codes</h2><div class="quick-links" style="margin-top:0">${out(p.county_gis_url, "County GIS")}${out(streetUrl(p), "Street view")}${out(`https://www.google.com/maps/@${p.lat},${p.lon},19z/data=!3m1!1e3`, "Satellite")}${out(town.zoning_code_url, "Zoning code")}</div></section>
+        ${comps.length ? `<section><h2>New homes that sold close by</h2>${salesHtml(comps.slice(0, 3))}<button type="button" class="link see-all" data-dtab="numbers">See the math${comps.length > 3 ? ` and all ${comps.length} sales` : ""}</button></section>` : ""}
+        <section><h2>Maps and codes</h2><div class="quick-links">${out(p.county_gis_url, "County GIS")}${out(streetUrl(p), "Street view")}${out(`https://www.google.com/maps/@${p.lat},${p.lon},19z/data=!3m1!1e3`, "Satellite")}${out(town.zoning_code_url, "Zoning code")}</div></section>
       </div>
       <div class="dpanel" data-dpanel="numbers" hidden>
         <section><div id="money">${moneyHtml(p)}</div>
           <details class="fold" open style="margin-top:16px"><summary>Change the numbers${icon("next")}</summary><div class="dials" id="dials" style="margin:0 0 18px">${dialsHtml(p)}</div></details></section>
         <section><h2>Is there room?</h2><div id="versus">${versusHtml(p)}</div></section>
-        <section><h2>Homes that sold nearby</h2>${p.home_price ? `<p style="margin-bottom:8px">${esc(priceText(p))}</p>` : ""}<p class="soft" style="margin-bottom:10px">${esc(compsText(p))}</p>${comps.length ? `<ul class="sales">${comps.map(c => `<li><b>${esc(c.address)}</b><b>${fmtShortMoney(c.price)}</b><span>${[c.new_build ? (c.year_built ? "New build (" + c.year_built + ")" : "New build") : "", c.sfla ? Number(c.sfla).toLocaleString() + " sq ft" : "", c.acres ? c.acres.toFixed(2) + " acres" : "", c.dist_mi != null ? c.dist_mi + " miles away" : ""].filter(Boolean).join(", ")}</span><span>${esc(fmtDay(c.sale_date))}</span></li>`).join("")}</ul>` : ""}</section>
+        <section><h2>Homes that sold nearby</h2>${p.home_price ? `<p style="margin-bottom:8px">${esc(priceText(p))}</p>` : ""}<p class="soft" style="margin-bottom:10px">${esc(compsText(p))}</p>${comps.length ? salesHtml(comps) : ""}</section>
         ${landComps.length ? `<section><h2>Nearby land sales</h2><p class="soft" style="margin-bottom:10px">${esc(p.land_comp_scope_label || "Closed BrightMLS land sales nearby")}. Reference only; does not change the land math above.</p><ul class="sales">${landComps.map(c => `<li><b>${esc(c.address)}</b><b>${fmtShortMoney(c.price)}</b><span>${[c.acres ? c.acres.toFixed(2) + " acres" : "", c.price_per_acre ? fmtShortMoney(c.price_per_acre) + "/ac" : "", c.dist_mi != null ? c.dist_mi + " miles away" : "", c.utilities || ""].filter(Boolean).join(", ")}</span><span>${esc(fmtDay(c.sale_date))}</span></li>`).join("")}</ul></section>` : ""}
       </div>
       <div class="dpanel" data-dpanel="zoning" hidden>
@@ -10960,7 +11032,8 @@ const anySpot = q => { const c = q.center || neighborRingCenter(q.polygon); retu
 /* Tyler, Dec 30, 2026: the photo was "still off center". The lot opened small, and a double click or a drag to see it bigger slid it away.
    Now it fills most of the photo, a double click zooms in on the lot, and one tap puts it back in the middle. */
 const ANY_PAD = 1.35;
-const anyView = q => aerialView(anySpot(q), 840, 420, ANY_PAD), anyShot = q => shotHtml(anySpot(q), 840, 420, ANY_PAD);
+const anyTall = () => window.innerWidth >= 861 && window.innerHeight >= 620 ? 760 : 420;  // beside the facts on a computer, on top of them on a phone
+const anyView = q => aerialView(anySpot(q), 840, anyTall(), ANY_PAD), anyShot = q => shotHtml(anySpot(q), 840, anyTall(), ANY_PAD);
 function anySlid(c, at, box, zoom) {  // has the lot left the middle, or been cut off
   const k = 256 * 2 ** zoom;
   return Math.abs(mercX(c.lng) - mercX(at.center.lng)) * k > box.width * .06 || Math.abs(mercY(c.lat) - mercY(at.center.lat)) * k > box.height * .06 || Math.abs(zoom - at.zoom) > .5;
@@ -11025,17 +11098,22 @@ function anyLotHtml(q, found) {
   const says = !g || !val || acres >= 5 ? "" : val <= g.low ? "The county value is below what nearby lots could pay. Worth a closer look."
     : val <= g.high ? "The county value is inside that range. It could be tight."
     : "The county value is above what nearby lots could pay. Likely too much for one new home.";
-  return `<div class="any-lot">${gmap ? `<span class="shot is-wait">${lotLineSvg(anyView(q))}</span>` : anyShot(q)}
-    <p class="any-tag"><span class="ftag">Not on our list</span> We ruled it out, or never checked it.</p>
-    <div class="kpi-strip"><div class="kpi-card"><span>Lot size</span><strong>${acres ? `${acres.toFixed(2)} ac` : "Not known"}</strong><small>${esc(q.county)} County</small></div>
-      <div class="kpi-card"><span>County value</span><strong>${val ? fmtShortMoney(val) : "Not known"}</strong><small>With any house</small></div>
-      <div class="kpi-card"><span>Nearby lots</span><strong>${g ? (fmtShortMoney(g.low) === fmtShortMoney(g.high) ? fmtShortMoney(g.low) : `${fmtShortMoney(g.low)} to ${fmtShortMoney(g.high)}`) : "Too few"}</strong><small>${g ? "Pay up to" : "None close by"}</small></div></div>
-    ${says ? `<p class="any-says">${says}</p>` : ""}${acres >= 5 ? `<p class="any-says">This is ${acres.toFixed(1)} acres, so it may fit more than one home. We have not counted that.</p>` : ""}
-    <h3>County record</h3>${pairs([["Building", esc(bldg)], ["Last sale", esc(sale)], ["Yearly tax", Number(q.est_annual_tax || 0) > 0 ? `About ${fmtMoney(q.est_annual_tax)}` : ""], ["Parcel number", esc(q.parcel_dashed)]])}
-    <h3>Land checks, live</h3><ul class="any-checks">${ANY_CHECKS.map(([id, name]) => { const r = found[id]; return `<li class="is-${r ? r[0] : "busy"}">${checkLine(name, r)}</li>`; }).join("")}</ul>
-    ${g ? `<h3>Closest lots on our list</h3><div class="any-near">${g.near.slice(0, 3).map(x => `<a href="${siteHref(x.p.property_key)}" data-close="">${esc(streetOf(x.p))}<span>${x.mi < .1 ? "Next to it" : `${x.mi.toFixed(1)} mi`}, up to ${payText(x.econ)}</span></a>`).join("")}</div>` : ""}
-    <div class="any-links">${gmap && !openPk ? `<button type="button" class="btn" data-map-sv-lat="${c.lat}" data-map-sv-lng="${c.lng}">${icon("street")}Street View</button>` : out(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${c.lat},${c.lng}`, "Street View")}${out(q.county === "Montgomery" ? `https://propertyrecords.montcopa.org/pt/Datalets/Datalet.aspx?UseSearch=no&pin=${String(q.parcel_dashed).replace(/\D/g, "")}&jur=046` : COUNTY_SITE[q.county], "County record")}</div>
-    <p class="soft">A quick look from public maps, not a full check. ${NOT_LISTED}</p></div>`;
+  const look = gmap ? `<span class="shot is-wait">${lotLineSvg(anyView(q))}</span>` : anyShot(q);
+  const rec = q.county === "Montgomery" ? `https://propertyrecords.montcopa.org/pt/Datalets/Datalet.aspx?UseSearch=no&pin=${String(q.parcel_dashed).replace(/\D/g, "")}&jur=046` : COUNTY_SITE[q.county];
+  const btn = (href, words) => href ? `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener">${words}</a>` : "";
+  const facts = [["There now", bldg || "Not known"], ["Last sale", sale || "Not on record"], ["Yearly tax", Number(q.est_annual_tax || 0) > 0 ? `About ${fmtMoney(q.est_annual_tax)}` : "Not known"], ["Parcel number", q.parcel_dashed]];
+  return `<div class="any-lot"><div class="any-see">${look}
+      <div class="any-links">${gmap && !openPk ? `<button type="button" class="btn" data-map-sv-lat="${c.lat}" data-map-sv-lng="${c.lng}">${icon("street")}Street View</button>` : btn(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${c.lat},${c.lng}`, `${icon("street")}Street View`)}${btn(rec, "County Record")}</div></div>
+    <div class="any-know">
+      <p class="any-tag"><span class="ftag">Not on our list</span> We ruled it out, or never checked it.</p>
+      <div class="kpi-strip"><div class="kpi-card"><span>Lot size</span><strong>${acres ? `${acres.toFixed(2)} ac` : "Not known"}</strong><small>${esc(q.county)}</small></div>
+        <div class="kpi-card"><span>County value</span><strong>${val ? fmtShortMoney(val) : "Not known"}</strong><small>With any house</small></div>
+        <div class="kpi-card"><span>Nearby lots</span><strong>${g ? (fmtShortMoney(g.low) === fmtShortMoney(g.high) ? fmtShortMoney(g.low) : `${fmtShortMoney(g.low)} to ${fmtShortMoney(g.high)}`) : "Too few"}</strong><small>${g ? "Pay up to" : "None close by"}</small></div></div>
+      ${says ? `<p class="any-says">${says}</p>` : ""}${acres >= 5 ? `<p class="any-says">This is ${acres.toFixed(1)} acres, so it may fit more than one home. We have not counted that.</p>` : ""}
+      <h3>The lot today</h3><dl class="lot-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <h3>First checks</h3><ul class="any-checks">${ANY_CHECKS.map(([id, name]) => { const r = found[id]; return `<li class="is-${r ? r[0] : "busy"}">${checkLine(name, r)}</li>`; }).join("")}</ul>
+      ${g ? `<h3>Closest lots on our list</h3><div class="any-near">${g.near.slice(0, 3).map(x => `<a href="${siteHref(x.p.property_key)}" data-close="">${esc(streetOf(x.p))}<span>${x.mi < .1 ? "Next to it" : `${x.mi.toFixed(1)} mi`}, up to ${payText(x.econ)}</span></a>`).join("")}</div>` : ""}
+      <p class="soft fine">A quick look from public maps, not a full check. ${NOT_LISTED}</p></div></div>`;
 }
 /* A lot on our list opens its own page. Any other lot opens here. */
 function openAnyLot(q, lat, lng) {
@@ -11973,9 +12051,30 @@ function start() {
   initAerialClarityUpgrade();
   if (!isGateLocked()) trackActivityEvent("session_resume", {}, "boot");
   boot();
+  watchVersion();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
 }
 // iPhones send their own pinch signal. Stopping it keeps the page one size. The maps read the fingers themselves, so they still zoom.
+/* Tyler, Dec 30, 2026, sent pictures of an old page after a new one was live. A tab left open never knew. Now it asks when you come back to it, and says so. */
+let verWas = "", verAt = 0;
+async function askVersion() {
+  if (document.hidden || Date.now() - verAt < 60000) return;
+  verAt = Date.now();
+  try {
+    const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }), now = r.ok ? r.headers.get("last-modified") || "" : "";
+    if (!now) return;
+    if (!verWas) verWas = now;
+    else if (Date.parse(now) > Date.parse(verWas)) $("newVer").hidden = false;
+  } catch { /* no signal */ }
+}
+function watchVersion() {
+  if (location.protocol !== "https:") return;
+  askVersion();
+  document.addEventListener("visibilitychange", askVersion);
+  window.addEventListener("focus", askVersion);
+  setInterval(askVersion, 300000);
+  $("newVer").addEventListener("click", () => location.reload());
+}
 /* A quick swipe across the phone table goes to the next or the last set of columns. */
 let swipeFrom = null;
 $("grid").addEventListener("touchstart", e => { const f = e.touches[0]; swipeFrom = e.touches.length === 1 && f.clientX > 24 && f.clientX < window.innerWidth - 24 && (isPhone() || isTurned()) && e.target.closest("table") ? [f.clientX, f.clientY] : null; }, { passive: true });
