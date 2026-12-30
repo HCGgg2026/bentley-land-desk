@@ -7841,7 +7841,7 @@ function sync3dParcels(focusLot) {
   const clampGnd = AltitudeMode ? AltitudeMode.CLAMP_TO_GROUND : "CLAMP_TO_GROUND";
   const p = focusLot || BY_PK[openPk || state.selectedPk];
   if (!p) return;
-  const wide = 4 * (window.devicePixelRatio || 1) / screenDots();  // 3D counts the screen's own dots, and Google is told a plain screen has twice as many
+  const wide = 4 * (window.devicePixelRatio || 1);  // Google 3D counts the dots it was told about, so this looks the same on every screen
   const pt = pinSpot3d(p);
   if (Polygon3DElement && Array.isArray(p.polygon) && p.polygon.length >= 3) {
     const coords = p.polygon.map(c => ({ lat: Number(c[0]), lng: Number(c[1]) }));
