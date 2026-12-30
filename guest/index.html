@@ -2374,6 +2374,15 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
 .set-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform 140ms ease; }
 .set-sw:checked { background: #111317; } .set-sw:checked::after { transform: translateX(17px); } html[data-theme="dark"] .set-sw { background: #4A5464; } html[data-theme="dark"] .set-sw:checked { background: #5B7FB5; }
 @media (max-width: 860px) { .set-row.is-pick { flex-wrap: wrap; gap: 8px; padding-top: 12px; padding-bottom: 12px; } .set-row.is-pick .set-t, .set-row .seg { flex: 1 0 100%; } .set-row .seg button { min-height: 44px; } }
+/* ---------- Conservation: three switches, three colors, and a tag on each lot ---------- */
+.is-consLegal { --cons: #2DD4BF; } .is-consTax { --cons: #FB923C; } .is-consZone { --cons: #C4A1FF; }
+.cons-key { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--cons); box-shadow: inset 0 0 0 1px rgba(17, 19, 23, .38); }
+.layers-pop .cons-key { margin-right: -3px; } .tick .cons-key { margin-right: 7px; } .set-t > .cons-key { margin-right: 8px; }
+.cons-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--cons); box-shadow: 0 0 0 1.5px rgba(11, 13, 16, .85), 0 1px 4px rgba(0, 0, 0, .5); }
+.cons-tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: var(--r); background: var(--wash); color: var(--ink-hi); font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.cons-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .lot-facts .is-wide { grid-column: 1 / -1; }
+.is-far .cons-dot { width: 8px; height: 8px; } .card-in .cons-key { width: 9px; height: 9px; margin-left: 2px; }
+.row .cons-tag { padding: 2px 7px; border-radius: var(--r-s); } .cons-tag .cons-key { width: 9px; height: 9px; }
 
 </style>
 </head>
@@ -2504,6 +2513,11 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
           <label><input type="checkbox" data-layer="fitBox" /> New-build footprint box</label>
           <label><input type="checkbox" data-layer="comps" /> Luxury new-build comps ($1.35M+)</label>
           <label><input type="checkbox" data-layer="blastRings" /> Blast-radius proof rings (0.4 mi)</label>
+          <div class="pop-divider"></div>
+          <div class="pop-title">Conservation</div>
+          <label><input type="checkbox" data-layer="consLegal" /> <i class="cons-key is-consLegal"></i>Legal conservation</label>
+          <label><input type="checkbox" data-layer="consTax" /> <i class="cons-key is-consTax"></i>Farm tax break</label>
+          <label><input type="checkbox" data-layer="consZone" /> <i class="cons-key is-consZone"></i>Conservation zoning</label>
           <div class="pop-divider"></div>
           <div class="pop-tools">
             <button type="button" id="btnDrawPocket" class="pop-tool-btn" data-pocket-draw aria-pressed="false" title="Draw a custom neighborhood pocket on the map"><svg class="i"><use href="#i-lasso"/></svg><span>Draw pocket</span></button>
@@ -5023,6 +5037,7 @@ function rowHtml(p) {
   if (verdict) tags.push(`<span class="verdict-chip is-${verdict}">${vLabels[verdict]}</span>`);
   if (isBest(p)) tags.push(`<span class="ftag is-gold">Top priority</span>`);
   if (noHouse(p)) tags.push(`<span class="ftag is-vacant">${emptyWords(p, true)}</span>`);
+  tags.push(...consTags(p));
   if (p.is_side_lot) tags.push(`<span class="ftag is-warn">Side yard of the house next door</span>`);
   else if (HOUSE_GRADES[p.house_grade]) tags.push(`<span class="ftag is-${p.house_grade}">${HOUSE_GRADES[p.house_grade]}</span>`);
   else if (roughFromAbove(p)) tags.push(`<span class="ftag is-worn">Looks rough from above</span>`);
@@ -5057,7 +5072,7 @@ function rowHtml(p) {
           <div><span>New home</span><strong>${esc(arvStr)}</strong></div>
           ${ref ? `<p class="folio-ref">${esc(ref)}</p>` : ""}
         </div>
-        ${tags.length ? `<div class="folio-tags">${tags.slice(0, 4).join("")}</div>` : ""}
+        ${tags.length ? `<div class="folio-tags">${tags.slice(0, 4 + consOf(p).length).join("")}</div>` : ""}
         <div class="folio-foot">
           <div class="folio-acts">
             <button type="button" class="f-act" data-locate="${esc(p.property_key)}" title="Show this lot on the map">${icon("pin")}Locate</button>
@@ -5106,7 +5121,7 @@ function cardHtml(p) {
   const flag = flagText(p);
   return `<div class="card${isBest(p) ? " is-best" : ""}" data-pk="${esc(p.property_key)}"><a class="card-link" href="${siteHref(p.property_key)}">
     ${shotHtml(p, 300, 300, 1.35, scoreChipHtml(p), [90, 90], [SCORE_SPOT])}
-    <span class="card-in"><b>${esc(streetOf(p))}</b><small>${esc(townOf(p))}, ${acresText(p)}${zoneUnchecked(p) ? roughWord(p) : ""}</small><small>${isTrapSite(p) ? "Not a simple lot" : playHtml(p, econ) + (zoneUnchecked(p) ? "" : roughWord(p))}</small>${flag && !isTrapSite(p) ? `<small class="warn">${esc(flag)}</small>` : ""}${isPrivateBuild() && getVerdict(p.property_key) ? `<em class="verdict-chip is-${getVerdict(p.property_key)}">${({ hot: "Hot", drive: "Drive By", pass: "Pass" })[getVerdict(p.property_key)]}</em>` : ""}
+    <span class="card-in"><b>${esc(streetOf(p))}</b><small>${esc(townOf(p))}, ${acresText(p)}${zoneUnchecked(p) ? roughWord(p) : ""}${consKeys(p)}</small><small>${isTrapSite(p) ? "Not a simple lot" : playHtml(p, econ) + (zoneUnchecked(p) ? "" : roughWord(p))}</small>${flag && !isTrapSite(p) ? `<small class="warn">${esc(flag)}</small>` : ""}${isPrivateBuild() && getVerdict(p.property_key) ? `<em class="verdict-chip is-${getVerdict(p.property_key)}">${({ hot: "Hot", drive: "Drive By", pass: "Pass" })[getVerdict(p.property_key)]}</em>` : ""}
     <span class="card-pay">${isTrapSite(p) ? `<strong class="no-bid">Do not bid</strong>` : `<span>Up to <strong>${payText(econ)}</strong></span><span class="${room.cls}">${room.text}</span>`}</span></span>
   </a></div>`;
 }
@@ -7157,9 +7172,14 @@ function drawGooglePins() {
     visible.forEach(p => {
       if (state.layers.outlines !== false && Array.isArray(p.polygon) && p.polygon.length >= 3) return;  // with the lines off, a small dot still marks the lot
       const q = px(p.lat, p.lon);
-      put(`lot ${p.property_key}`, q.x, q.y, 0, 0, `<div class="dot${isBest(p) ? " is-best" : ""}" style="transform:translate(-50%,-50%)"></div>`, 1500, () => pickFromMap(p.property_key), [p]);
+      put(`lot ${p.property_key}`, q.x, q.y, 0, 0, consShown(p) ? consDot(p) : `<div class="dot${isBest(p) ? " is-best" : ""}" style="transform:translate(-50%,-50%)"></div>`, 1500, () => pickFromMap(p.property_key), [p]);
     });
   }
+  if (far || (z < 14.5 && !state.activePocketId)) consFar().forEach(p => {
+    if (pad && (p.lat < pad.s || p.lat > pad.n || p.lon < pad.w || p.lon > pad.e)) return;
+    const q = px(p.lat, p.lon);
+    put(`cons ${p.property_key}`, q.x, q.y, 0, 0, consDot(p), 900, () => pickFromMap(p.property_key));
+  });
   // Bentley reference builds: sleek dark hover/click badge (no clunky Google white X InfoWindow)
   if (gLines.length) { gLines.forEach(l => l.setMap(null)); gLines = []; gLinesFor = ""; }
   (state.layers.bentley && !far ? DATA.meta.bentley_reference_pins || [] : []).forEach((r, i) => {
@@ -7195,7 +7215,31 @@ function drawGooglePins() {
    Pale yellow got lost on fall trees. Now it is a bright yellow with a dark edge, and a light tint inside that fades as you come closer, so the ground stays easy to see. */
 const lotSlim = m => { const z = (m && typeof m.getZoom === "function" && m.getZoom()) || 17; return z < 17 ? Math.max(.72, .72 + .28 * (z - 15) / 2) : Math.min(1.1, 1 + .1 * (z - 17) / 2); };
 const lotTint = m => { const z = (m && typeof m.getZoom === "function" && m.getZoom()) || 17; return Math.max(.12, Math.min(.38, .38 - .26 * (z - 15.5) / 3)); };
+/* Tyler, Dec 30, 2026: "What's in conservation - Jesse asked this too". Three different things go by that name, so each has its own switch, color and tag.
+   legal: 5% or more of the lot is on a saved land map. tax: the county's farm or open land tax rate (Act 319). zone: the town's own zone name says so. */
+const CONS = {
+  consLegal: { name: "Legal conservation", note: "5% or more of the lot", color: "#2DD4BF", has: p => Number((p.land || {}).protected || 0) >= .05 || Boolean(p.is_protected_easement) },
+  consTax: { name: "Farm tax break", note: "Act 319, also called Clean and Green", color: "#FB923C", has: p => Boolean(p.is_act_319) },
+  consZone: { name: "Conservation zoning", note: "Often bigger lots or fewer homes", color: "#C4A1FF", has: p => /Conservation|Resource Protection/i.test(String(p.zoning_context || "").split("\u2014").pop().split("(")[0]) },
+};
+const CONS_KEYS = Object.keys(CONS);
+const consOf = p => isTrapSite(p) ? [] : CONS_KEYS.filter(k => CONS[k].has(p));
+/* The first switched-on kind this lot has. It gives the lot its color on the map. */
+const consShown = p => { const on = CONS_KEYS.filter(k => state.layers[k]); return on.length ? consOf(p).find(k => on.includes(k)) || "" : ""; };
+const consPct = p => Math.round(Number((p.land || {}).protected || 0) * 100);
+const consTags = p => consOf(p).map(k => `<span class="cons-tag"><i class="cons-key is-${k}"></i>${k === "consLegal" && consPct(p) ? `${consPct(p)}% in conservation` : CONS[k].name}</span>`);
+const consKeys = p => consOf(p).map(k => ` <i class="cons-key is-${k}" role="img" aria-label="${CONS[k].name}" title="${CONS[k].name}"></i>`).join("");
+const consWords = p => consOf(p).map(k => k === "consLegal" ? `About ${consPct(p)}% of the lot is on a conservation map. Check the deed` : k === "consTax" ? "County lists the farm or open land tax rate. Building can mean paying back past taxes" : `Zoned ${plain(p.zoning)}, a conservation zone`).join(". ");
+/* Far out there are no lot lines, so the switched-on lots show as small dots. */
+const consFar = () => CONS_KEYS.some(k => state.layers[k]) ? currentList().filter(p => p.lat != null && consShown(p)) : [];
+const consDot = p => `<div class="cons-dot is-${consShown(p)}" style="transform:translate(-50%,-50%)" title="${esc(streetOf(p))}"></div>`;
 function getLotPolyStyle(p, isSel, isHover) {
+  const st = lotPolyLook(p, isSel, isHover), kind = isHover ? "" : consShown(p);
+  if (!kind) return st;
+  const color = CONS[kind].color;
+  return { ...st, fill: color, fillOp: Math.max(.42, st.fillOp), stroke: isSel || getVerdict(p.property_key) ? st.stroke : color, zIndex: st.zIndex + 1 };
+}
+function lotPolyLook(p, isSel, isHover) {
   const v = getVerdict(p.property_key), k = lotSlim(gmap), tint = lotTint(gmap);
   if (isHover) return { stroke: "#FFFFFF", fill: "#FEF08A", fillOp: .34, strokeOp: 1, weight: 2.2 * k, haloW: 4.6 * k, haloOp: .95, zIndex: 45 };
   if (isSel) {
@@ -7313,7 +7357,7 @@ function redrawLayers() { drawAreas(); drawBentley(); drawPins(); drawMainOverla
 let gFitBoxPoly = null, lFitBoxPoly = null, gCompMarks = [], gBlastCircles = [], lCompLayer = null;
 function syncLayersBadge() {
   const el = $("layerActiveCount");
-  const keys = ["hills", "towns", "schools", "bentley", "fitBox", "comps", "blastRings"];
+  const keys = ["hills", "towns", "schools", "bentley", "fitBox", "comps", "blastRings", ...CONS_KEYS];
   state.layers.hills = state.mapBase === "hills";
   if ($("layers")) {
     keys.forEach(k => {
@@ -7433,6 +7477,7 @@ function drawPins() {
       }
     });
   }
+  if (far || (laidZoom < 14.5 && !state.activePocketId)) consFar().forEach(p => L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: consDot(p), iconSize: [0, 0] }), zIndexOffset: -500 }).on("click", () => pickFromMap(p.property_key)).addTo(pinLayer));
   bentleyMarks.forEach(m => { const el = m.getElement(); if (el) el.hidden = far; });
 }
 /* Zoom in until these sites come apart. */
@@ -10506,10 +10551,11 @@ function lotFactsHtml(p) {
     ["Zoning", `${plain(p.zoning || "Not confirmed")}${min ? `, asks ${(min / 43560).toFixed(2)} acres` : ""}`],
     ["Looks buildable", usableText(p).replace(/^About ([\d.]+) of \1 acres$/, "Almost all of it")],
     ["Road front", frontageText(p).replace(/^Road front not measured, lot is about (.+?) across on the map$/, "Not measured. Lot is about $1 across")],
+    consOf(p).length ? ["Conservation", consWords(p)] : null,
     ["Schools", p.district],
     ["Parcel number", p.parcel_dashed],
   ].filter(r => r && r[1]);
-  return `<dl class="lot-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+  return `<dl class="lot-facts">${rows.map(([k, v]) => `<div${k === "Conservation" ? ` class="is-wide"` : ""}><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
 }
 function freshLotFacts() { const el = $("lotFacts"); if (el && openPk && BY_PK[openPk]) { const html = lotFactsHtml(BY_PK[openPk]); if (el.innerHTML !== html) el.innerHTML = html; } }
 const salesHtml = comps => `<ul class="sales">${comps.map(c => `<li><b>${esc(c.address)}</b><b>${fmtShortMoney(c.price)}</b><span>${[c.new_build ? (c.year_built ? "New build (" + c.year_built + ")" : "New build") : "", c.sfla ? Number(c.sfla).toLocaleString() + " sq ft" : "", c.acres ? c.acres.toFixed(2) + " acres" : "", c.dist_mi != null ? c.dist_mi + " miles away" : ""].filter(Boolean).join(", ")}</span><span>${esc(fmtDay(c.sale_date))}</span></li>`).join("")}</ul>`;
@@ -10603,7 +10649,7 @@ function siteHtml(p) {
     <div class="facts">
       <div class="facts-head">
         <div style="min-width:0;flex:1"><h1 id="siteTitle" tabindex="-1">${esc(streetOf(p))}</h1>
-        <p class="where">${esc(townOf(p))}, ${acresText(p)}</p><p class="play-line">${playHtml(p, econ)}</p></div>
+        <p class="where">${esc(townOf(p))}, ${acresText(p)}</p><p class="play-line">${playHtml(p, econ)}</p>${consOf(p).length ? `<div class="cons-tags">${consTags(p).join("")}</div>` : ""}</div>
         ${trap ? "" : scoreRingHtml(p.acquisition_score)}
       </div>
       ${p.nearest_bentley_ref ? `<div class="anchor-bar"><b>${Number(p.nearest_bentley_ref.dist_mi).toFixed(1)} mi</b><span>from ${esc(plain(p.nearest_bentley_ref.label).replace(/^Bentley [^:]+:\s*/i, "Bentley ")).replace(/ (\([^)]*\))$/, " <span>$1</span>")}</span></div>` : ""}
@@ -11246,7 +11292,7 @@ const PAGES = {
   gone: () => ["That site is off the list", `<div class="prose"><p>We made the list stricter. This site failed a check, or the likely price is too high.</p></div><button type="button" class="btn btn-main" style="margin-top:18px" data-close>See the sites that passed</button>`],
 };
 /* Tyler, Dec 30, 2026: "you can put a lot into settings, and build out a settings for this". One page, the same on a phone and a computer. */
-const PREFS_KEY = "lotsignal_bentley_prefs_v1", PREF_LAYERS = ["towns", "schools", "bentley", "comps", "fitBox", "blastRings"];
+const PREFS_KEY = "lotsignal_bentley_prefs_v1", PREF_LAYERS = ["towns", "schools", "bentley", "comps", "fitBox", "blastRings", ...CONS_KEYS];
 const prefs = { keep: true, start: "both" };
 function loadPrefs() {
   let p = {};
@@ -11279,6 +11325,7 @@ function settingsHtml() {
       + pick("Lot lines", segHtml("Lot lines", "lines", linesMode(), LINE_KINDS))
       + layer("towns", "Town lines") + layer("schools", "School districts") + layer("bentley", "Bentley homes and office") + layer("comps", "Luxury new homes sold", "$1.35M and up")
       + layer("fitBox", "Size of a new house on the lot") + layer("blastRings", "Rings around new homes sold", "0.4 miles"))}${
+    box("Conservation on the map", CONS_KEYS.map(k => layer(k, `<i class="cons-key is-${k}"></i>${CONS[k].name}`, CONS[k].note)).join(""))}${
     box("Numbers", open('data-page="math"', "Build cost", "Changes every lot", `$${currentBuildCost()} a foot`))}${
     box("Tools", open('data-page="compare"', "Compare sites", "Up to four, side by side") + (isPrivateBuild() ? open("data-open-lab", "Model Lab", "Try other score weights") : "")
       + open('data-page="towns"', "Zoning offices", "Codes, maps and contacts") + open('data-page="about"', "How our numbers work", "And what to check yourself"))}${
@@ -11288,7 +11335,7 @@ function settingsHtml() {
 function mapOptionsHtml() {
   const tick = (k, t) => `<label class="tick"><input type="checkbox" data-layer="${k}"${state.layers[k] ? " checked" : ""} /> ${t}</label>`;
   return (openPk ? tick("parcels", "Lot lines (when zoomed in)") : linePickHtml()) + tick("towns", "Town lines") + tick("schools", "School districts") + tick("bentley", "Bentley homes and office")
-    + (openPk ? "" : tick("comps", "Luxury new homes sold ($1.35M+)") + tick("fitBox", "Size of a new house on the lot") + tick("blastRings", "Rings around new homes sold (0.4 mi)"))
+    + (openPk ? "" : tick("comps", "Luxury new homes sold ($1.35M+)") + tick("fitBox", "Size of a new house on the lot") + tick("blastRings", "Rings around new homes sold (0.4 mi)") + CONS_KEYS.map(k => tick(k, `<i class="cons-key is-${k}"></i>${CONS[k].name}`)).join(""))
     + (isPhone() && !openPk && state.pane === "map" ? `<button type="button" class="btn" style="width:100%;margin-top:14px" data-pocket-draw>${icon("lasso")}Draw a pocket with your finger</button>` : "");
 }
 function openPage(id) {
@@ -11381,6 +11428,7 @@ function aboutHtml() {
     <h3>What the likely price is</h3><p>It is a guess, not an asking price. For one-home lots in Chester and Montgomery it comes from 300 real lot sales since 2019. We look at our guess of the new home price there first, and the county value second. When we hid each sale and the ones around it, half came within 23% of the real price.</p><p>Bucks, and land for two or more homes, still use the county value times what lots like it sold for. That is about 1.7 for empty land in Chester, 1.6 in Montgomery and 2 in Bucks, and 1.2 with a house on it. It is not tested on bigger tracts. Real prices vary a lot, so ask the owner.</p><p>Tight means our math leaves ${u.tight_margin_pct || 7}% to ${state.targetMarginPct}%. On 176 lots that were bought and built on since 2019, our math leaves about 15% on the middle one. Land for two or more homes is held to a stricter line: the likely price can be at most a third over the most you can pay.</p>
     <h3>How we get the price</h3><p>We take what the finished home should sell for. Then we take out the build at $${currentBuildCost()} a foot, site work, ${Math.round((u.soft_carry_sales_pct || .09) * 100)}% to sell and carry, and your ${state.targetMarginPct}% profit. What is left is the most you can pay for the land. You can change every number.</p><p>We start at $${defaultBuildCost()} a foot. That is an early guess from Bentley, not a checked cost. We set the ${Math.round(Number(DATA.meta.default_target_margin_pct || 18))}% profit from 14 lots you bought. You can put in your real cost under Build cost.</p>
     <h3>What looks buildable</h3><p>We measure flood zone, wetland, ground steeper than 25% and protected land across each whole lot, from public maps. We count homes on what is left. Town rules can take out more, and a survey can change it.</p>
+    <h3>What conservation means here</h3><p>Three different things. Legal conservation is a limit on the land itself, from public maps, and we mark a lot when it covers 5% or more. The farm tax break (Act 319, or Clean and Green) comes from county tax codes. Building on that land can mean paying back past taxes. Conservation zoning goes by the town's own zone name. We did not read any deeds, so have a title company check.</p>
     <h3>What the best list means</h3><p>A site is called Best only when it scores 70 or more and none of our trust checks fail. ${bestCount ? `Right now that is ${bestCount}.` : "Right now no site does, so there is no Best tab. Tap Has room to see the ones with money left at the likely price. Each page says what to check."} It does not mean a site is for sale.</p>
     <h3>Rough, worn or kept up</h3><p>Rough means somebody saw a hard sign, like junk piled by the house, or the county grades it poor. Worn means dated or tired. Kept up means the house looks clean and cared for. It never hides a lot. If the last street photo is old and the house has not sold since, we assume it is worn and say so. No grade yet means nobody has had a clear look at it. A rough house is a reason to ask for a lower price. It does not change our numbers, because past sales did not show how much lower.</p>
 ${(n => n ? `    <h3>Side yards</h3><p>${n.toLocaleString()} empty lots belong to the owner of the house next door. Those owners often want to keep the land, so we rank these lower and leave them out at first. Turn on Show side yards in Filters to see them.${isPrivateBuild() ? " If one failed to sell or has a tax problem, it stays on the list." : ""}</p>` : "")((DATA.parcels || []).filter(isHiddenSideLot).length)}
