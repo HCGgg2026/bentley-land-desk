@@ -6368,6 +6368,7 @@ function initGoogleMap() {
       syncGoogleAutoSat();
       if (!gLaid || layZoom() !== gLaid.z || !gPadCoversView()) drawGooglePins(); else { moveGooglePins(); lotLines(); }
       followMap();
+      freshSvCard();
       scheduleMainLiveParcels();
     });
     if (openPk) drawHero(BY_PK[openPk]);  // a lot opened from a link gets the live map as soon as Google is here
@@ -6991,6 +6992,7 @@ function drawGooglePins() {
   $("map").classList.toggle("is-far", isFar());
   const far = asTowns(z) && !state.activePocketId;
   if (far || (z < 14 && !openPk)) hideSvFloatCard();
+  freshSvCard();
   updateZoomOutCta();
   const k = 256 * 2 ** z, u0 = mercX(MAP0.lng), v0 = mercY(MAP0.lat);
   const px = (lat, lng) => ({ x: (mercX(lng) - u0) * k, y: (mercY(lat) - v0) * k });
@@ -7710,6 +7712,7 @@ function closeSite() {
   walk = [];
   if (gmap && !isPhone()) google.maps.event.trigger(gmap, "resize");
   else if (map && !isPhone()) map.invalidateSize();
+  freshSvCard();
 }
 /* What is behind a property or another screen cannot be tabbed to. Next to the map, the list stays usable. */
 function setBehindInert(on) {
@@ -8314,7 +8317,7 @@ function exitStageSvCleanly(silent = false) {
     const p = BY_PK[openPk || state.selectedPk];
     if (p && p.lat != null) panZoom(p.lat, p.lon, Math.max(17, gmap ? (gmap.getZoom() || 17) : 17), false);
     if (openPk && BY_PK[openPk]) updateSvFloatCard(BY_PK[openPk]);
-    else hideSvFloatCard();
+    else { hideSvFloatCard(); freshSvCard(); }
   } else {
     hideSvFloatCard();
   }
@@ -8418,9 +8421,41 @@ function setStageView(mode, targetPk = "") {
   syncStageStreetView(p);
 }
 
+/* The corner street photo. An open lot always owns it. With no lot open it shows our lot nearest the middle of the map, as soon as you are close enough to see lots.
+   Tyler, 2026-12-30: "why'd you remove the box again". It used to hide whenever a street was open but no lot was. */
+let svCardPk = "", svCardTimer = 0;
+function svCardLot() {
+  if (state.pane !== "map" || isPhone() || stageView === "streetview") return null;
+  const pk = openPk || (is3d ? state.selectedPk : "");
+  if (pk) return BY_PK[pk] || null;
+  const b = gmap && gmap.getBounds(), z = (gmap && gmap.getZoom()) || 0, list = currentList(), street = activeBlastPocket(list);
+  if (!b || z < 14) return null;
+  const c = gmap.getCenter(), k = Math.cos(c.lat() * Math.PI / 180);
+  const nearest = lots => {
+    let best = null, far = Infinity;
+    lots.forEach(p => {
+      if (p.lat == null || !b.contains({ lat: p.lat, lng: p.lon })) return;
+      const d = (p.lat - c.lat()) ** 2 + ((p.lon - c.lng()) * k) ** 2;
+      if (d < far) { far = d; best = p; }
+    });
+    return best;
+  };
+  return (street && nearest(street.lots)) || (z >= 16 ? nearest(list) : null);  // the open street first, then any of our lots in view
+}
+/* Waits for the map to rest, and asks Google for a photo only when the lot is a new one. */
+function freshSvCard() {
+  clearTimeout(svCardTimer);
+  svCardTimer = setTimeout(() => {
+    if (openPk || is3d) return;
+    const p = svCardLot();
+    if (!p) hideSvFloatCard();
+    else if (p.property_key !== svCardPk || $("svFloatCard").hidden) updateSvFloatCard(p);
+  }, 450);
+}
 function hideSvFloatCard() {
+  svCardPk = "";
   const el = $("svFloatCard");
-  if (el) el.hidden = true;
+  if (el) { el.hidden = true; el.dataset.stageSv = ""; }
   const c = $("svMiniCanvas");
   if (c) c.innerHTML = "";
 }
@@ -8428,21 +8463,18 @@ function hideSvFloatCard() {
 function updateSvFloatCard(p) {
   const el = $("svFloatCard"), miniEl = $("svMiniCanvas");
   if (!el || !miniEl) return;
-  const activePk = openPk || (is3d ? state.selectedPk : null);
-  if (!p || !activePk || activePk !== p.property_key || state.pane !== "map" || isPhone() || stageView === "streetview" || !state.gsvKey || p.lat == null) {
+  const own = svCardLot();
+  if (!p || !own || own.property_key !== p.property_key || !state.gsvKey || p.lat == null) {
     hideSvFloatCard();
     return;
   }
+  svCardPk = el.dataset.stageSv = p.property_key;  // a tap on the photo opens the lot in the photo
   if ($("svFloatAddr")) $("svFloatAddr").textContent = streetOf(p);
   const oldImg = miniEl.querySelector("img");
   if (oldImg && svMetaCache[p.property_key] === undefined) oldImg.style.opacity = "0.28";
   el.hidden = false;
   resolveAimedStreetView(p).then(({ meta }) => {
-    const curPk = openPk || (is3d ? state.selectedPk : null);
-    if (curPk !== p.property_key || state.pane !== "map" || stageView === "streetview" || isPhone()) {
-      if (!curPk || stageView === "streetview") hideSvFloatCard();
-      return;
-    }
+    if (svCardPk !== p.property_key || state.pane !== "map" || stageView === "streetview" || isPhone()) return;  // another lot, or the photo is closed
     const imgUrl = meta
       ? buildGsvImageUrl(meta, 0, "484x284")
       : `https://maps.googleapis.com/maps/api/streetview?size=484x284&location=${Number(p.lat).toFixed(6)},${Number(p.lon).toFixed(6)}&fov=85&pitch=2&source=outdoor&key=${encodeURIComponent(state.gsvKey)}`;
@@ -9201,6 +9233,9 @@ function ringBounds(ring) {
   return [Math.min(...ln), Math.min(...la), Math.max(...ln), Math.max(...la)];
 }
 const boxesTouch = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+/* The state's map has this 40 acre Newtown Square lot as a big square corner laid over the homes on Pebble Spring Dr, in Chester County.
+   Of the 67,919 lots in the north half of Delaware County it is the only one like it. Its lines are wrong, so they are not drawn and cannot be tapped. */
+const BAD_SHAPES = new Set(["30000070000"]);
 function parseLiveCountyParcel(county, feat) {
   const a = (feat && feat.attributes) || {}, poly = extractLiveRing(feat && feat.geometry);
   if (!poly) return null;
@@ -9254,6 +9289,7 @@ function parseLiveCountyParcel(county, feat) {
     estVal = tVal > 0 ? Math.round(tVal * Number(clrs.Bucks || 17.86)) : 0;
   } else if (county === "Delaware") {
     const acct = String(a.ACCOUNT || a.PARCEL_ID || "").trim();
+    if (BAD_SHAPES.has(acct.replace(/\D/g, ""))) return null;
     if (!acct) return null;
     pk = `delaware:${acct.replace(/-/g, "")}`;
     dashed = acct;
