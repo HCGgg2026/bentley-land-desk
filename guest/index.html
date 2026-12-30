@@ -6052,7 +6052,7 @@ function renderSide(list, keep = false) {
   renderRailTop(shown, list);
   const showPocketCards = state.pane === "map" && !isPhone() && !pk && state.railTab === "pockets" && !String(state.search || "").trim() && state.view !== "saved" && !(state.pocket && state.pocket.length >= 3);
   if (showPocketCards) {
-    const pockets = buildBlastPockets(shown);
+    const pockets = buildBlastPockets(list).filter(k => !viewBox || k.lots.some(inViewBox));  // whole streets, like the phone: a street named from only the lots on screen could not be opened
     $("summary").innerHTML = "";
     $("list").innerHTML = pockets.length ? pockets.slice(0, 80).map(pocketCardHtml).join("") : (list.length ? emptyViewHtml() : emptyHtml());
     renderFilteredOutBox(list);
