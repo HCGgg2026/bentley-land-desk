@@ -6428,15 +6428,19 @@ function initGoogleMap() {
     fitMap(false);
     if (openPk && BY_PK[openPk] && BY_PK[openPk].lat != null && state.pane === "map" && !isPhone()) updateSvFloatCard(BY_PK[openPk]);
     gmap.addListener("idle", () => {
-      evenLines(gmap, [...gTownPolys, ...gAreaPolys, ...gPocketPolys, ...gParcelPolys, ...gBlastCircles, gFitBoxPoly, gFarLines, gFarEdge, gNearEdge]);
+      evenLines(gmap, [...gTownPolys, ...gAreaPolys, ...gPocketPolys, ...gParcelPolys, ...gBlastCircles, gFitBoxPoly, gFarLines, gFarEdge, gNearEdge, ...gFarParts]);
       fillGaps(gmap, $("map"));
       markClose();
       syncGoogleAutoSat();
       if (!gLaid || layZoom() !== gLaid.z || !gPadCoversView()) drawGooglePins(); else { moveGooglePins(); lotLines(); }
       followMap();
       freshSvCard();
-      scheduleMainLiveParcels();
+      restLines();
     });
+    // Google says "idle" only after every photo square is in, which took up to 9 seconds. The lot lines start as soon as the map stands still.
+    let still = 0;
+    const stood = () => { if (gFingers) still = setTimeout(stood, 150); else restLines(); };
+    gmap.addListener("bounds_changed", () => { clearTimeout(still); still = setTimeout(stood, 150); });
     if (openPk) drawHero(BY_PK[openPk]);  // a lot opened from a link gets the live map as soon as Google is here
   };
   if (window.google && google.maps) { ready(); return; }
@@ -9871,8 +9875,8 @@ function drawNearEdge(lots) {
   gNearEdge = key ? lotEdge(lots.map(q => toGPaths(q.polygon))) : null;
   if (gNearEdge) gNearEdge.key = key;
 }
-function dropFarLines() { farSeq++; [gFarLines, gFarEdge].forEach(l => { if (l) l.setMap(null); }); gFarLines = gFarEdge = null; }
-async function askFarLines(cty, box, signal) {
+function dropFarLines() { farSeq++; dropParts(); [gFarLines, gFarEdge].forEach(l => { if (l) l.setMap(null); }); gFarLines = gFarEdge = null; }
+async function askFarLines(cty, box, signal, part = () => {}) {
   const [w, s, e, n] = box, had = farBoxes.find(c => c.cty === cty && c.box[0] <= w && c.box[1] <= s && c.box[2] >= e && c.box[3] >= n);
   if (had) return had;
   const cfg = LIVE_PARCEL_CFG[cty], out = { cty, box, rings: [], more: true };
@@ -9881,22 +9885,37 @@ async function askFarLines(cty, box, signal) {
     outFields: cfg.fields.split(",").slice(0, 2).join(","), returnGeometry: "true", outSR: "4326", geometryPrecision: "5", maxAllowableOffset: "0.00001", resultRecordCount: "2000", f: "json",
   });
   if (cty === "Delaware") qs.set("where", "COUNTY_NAME='Delaware'");
-  for (let got = 0; out.more && got < FAR_MOST;) {
-    if (got) qs.set("resultOffset", String(got));
-    const resp = await fetch(`${cfg.url}?${qs.toString()}`, { signal }), data = resp.ok ? await resp.json() : null;
+  const page = async from => {
+    const q = new URLSearchParams(qs);
+    if (from) q.set("resultOffset", String(from));
+    const resp = await fetch(`${cfg.url}?${q.toString()}`, { signal }), data = resp.ok ? await resp.json() : null;
     if (!data || data.error || !Array.isArray(data.features)) return null;  // a county error is not an empty map
+    const rings = [];
     data.features.forEach(f => {
       if (BAD_SHAPES.has(String((f.attributes || {}).ACCOUNT || "").replace(/\D/g, ""))) return;
-      ((f.geometry || {}).rings || []).forEach(r => { if (r.length > 3) out.rings.push(r.map(c => ({ lat: c[1], lng: c[0] }))); });
+      ((f.geometry || {}).rings || []).forEach(r => { if (r.length > 3) rings.push(r.map(c => ({ lat: c[1], lng: c[0] }))); });
     });
-    got += data.features.length;
-    out.more = Boolean(data.exceededTransferLimit) && data.features.length > 0;
-  }
+    return { rings, n: data.features.length, more: Boolean(data.exceededTransferLimit) && data.features.length > 0 };
+  };
+  const first = await page(0);
+  if (!first) return null;
+  // The first part shows right away. The rest is asked for all at once, not one after the other.
+  const from = [];
+  if (first.more) { part(first.rings); for (let at = first.n; at < FAR_MOST; at += first.n) from.push(at); }
+  const all = [first, ...await Promise.all(from.map(page))];
+  if (all.includes(null)) return null;
+  out.rings = all.flatMap(x => x.rings);
+  out.more = all[all.length - 1].more;
   farBoxes.push(out);
   if (farBoxes.length > 8) farBoxes.shift();
   return out;
 }
 /* What is drawn stays until the new lines are here, so the map never blinks. */
+let gFarParts = [];
+function dropParts() { gFarParts.splice(0).forEach(l => l.setMap(null)); }
+function farPart(rings) {
+  if (rings.length) gFarParts.push(...[lotEdge(rings), drawLine(gmap, { paths: rings, ...farLook(), fillOpacity: 0, clickable: false, zIndex: 3 })].filter(Boolean));
+}
 function fitFar() { if (gFarLines) setLine(gmap, gFarLines, farLook()); if (gFarEdge) setLine(gmap, gFarEdge, edgeLook()); }
 async function drawFarLines() {
   const seq = ++farSeq, box = farOn() ? boundsFromGoogle(gmap, .12) : null;
@@ -9904,18 +9923,28 @@ async function drawFarLines() {
   if (!box) return false;
   farAbort = typeof AbortController === "function" ? new AbortController() : null;
   const signal = farAbort ? farAbort.signal : undefined;
-  const got = (await Promise.all(countiesForBounds(box, "").map(cty => askFarLines(cty, box, signal).catch(() => null)))).filter(Boolean);
-  if (seq !== farSeq || !farOn() || !got.length) return false;
-  if (!gFarLines || gFarLines.from.length !== got.length || gFarLines.from.some((x, i) => x !== got[i])) {
+  const ctys = countiesForBounds(box, ""), got = (await Promise.all(ctys.map(cty => askFarLines(cty, box, signal, rings => { if (seq === farSeq && farOn()) farPart(rings); }).catch(() => null)))).filter(Boolean);
+  if (seq !== farSeq) return false;
+  if (!farOn() || !got.length) { dropParts(); return false; }
+  if (!gFarLines || gFarLines.photo !== onPhotoMap() || gFarLines.from.length !== got.length || gFarLines.from.some((x, i) => x !== got[i])) {
     const old = [gFarLines, gFarEdge], paths = got.flatMap(x => x.rings);
     gFarEdge = lotEdge(paths);
-    gFarLines = paths.length ? Object.assign(drawLine(gmap, { paths, ...farLook(), fillOpacity: 0, clickable: false, zIndex: 3 }), { from: got }) : null;
+    gFarLines = paths.length ? Object.assign(drawLine(gmap, { paths, ...farLook(), fillOpacity: 0, clickable: false, zIndex: 3 }), { from: got, photo: onPhotoMap() }) : null;
     old.forEach(l => { if (l) l.setMap(null); });
   } else fitFar();
+  dropParts();
   showLotCap(got.some(x => x.more));
-  return true;
+  return got.length === ctys.length;
 }
-function scheduleMainLiveParcels() {
+/* The same view is asked for once. Asking again would stop the answer that is already on its way. */
+let gAskedView = "";
+function linesView() {
+  const z = (gmap && gmap.getZoom()) || 0, near = b => b && b.map(x => x.toFixed(5));
+  return JSON.stringify([z.toFixed(2), near(boundsFromGoogle(gmap, 0)), near(lotLineBox(z)), state.pane, state.layers.parcels, state.county, state.mapBase, gAutoSat]);
+}
+function restLines() { if (gmap && linesView() !== gAskedView) scheduleMainLiveParcels(); }
+function scheduleMainLiveParcels(tries = 0) {
+  gAskedView = gmap ? linesView() : "";
   const seq = ++mainLiveSeq;
   clearTimeout(mainLiveTimer);
   clearTimeout(farTimer);
@@ -9927,7 +9956,10 @@ function scheduleMainLiveParcels() {
   tellAnyLot(z);
   const box = lotLineBox(z);
   const close = () => { if (seq === mainLiveSeq && !box && (gParcelPolys.length || gLiveParcels.length)) { gLiveParcels = []; gSelMainParcel = null; drawMainLiveParcels(); } };
-  if (farOn()) { fitFar(); farTimer = setTimeout(() => drawFarLines().catch(() => false).then(close), 200); }
+  if (farOn()) { fitFar(); farTimer = setTimeout(() => drawFarLines().catch(() => false).then(ok => {
+    close();
+    if (!ok && seq === mainLiveSeq && farOn()) { gAskedView = ""; if (tries < 1) farTimer = setTimeout(() => scheduleMainLiveParcels(tries + 1), 1500); }  // the county did not answer: one more try
+  }), 200); }
   else if (z < lotZoom()) { dropFarLines(); close(); }
   if (!box) return;
   const immediate = parcelsInBox(box);
