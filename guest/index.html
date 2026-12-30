@@ -1135,7 +1135,7 @@ html[data-theme="dark"] .step.is-total i { background: #9BB4DA; }
 .mine input[type="date"] { appearance: none; -webkit-appearance: none; text-align: left; } .mine input::-webkit-date-and-time-value { text-align: left; }
 .mine .soft { font-size: 12.5px; }
 .who-owns { margin-top: 16px; padding: 14px 15px; border: 1px solid var(--bar); border-radius: var(--r-l); background: var(--paper); }
-.who-owns h2 { font-size: 15px; margin: 0 0 4px; } .who-owns .own-say { font-size: 14px; } .who-owns .fold { margin-top: 10px; border-bottom: 0; }
+.who-owns h2 { font-size: 15px; margin: 0 0 4px; } .who-owns .own-say { font-size: 14px; } .who-owns .own-name { font-size: 16px; font-weight: 700; color: var(--ink-hi); line-height: 1.35; overflow-wrap: anywhere; } .who-owns .fold { margin-top: 10px; border-bottom: 0; }
 #contactLine { font-size: 14px; } #contactLine:not(:empty) { margin-top: 8px; } #contactLine .outs { margin-top: 8px; } #contactLine .is-due { color: var(--bad); font-weight: 700; }
 .own-note { color: var(--soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .who-owns > .outs { margin-top: 4px; } .who-owns .own-look { font-size: 12.5px; margin-top: 7px; }
@@ -2354,7 +2354,7 @@ html[data-theme="dark"] .mob-tabs button[aria-pressed="true"] { background: #FFF
       <input id="gateInput" type="password" placeholder="Enter code" autocomplete="off" autocapitalize="characters" />
       <div id="gateErr" role="alert"></div>
       <button id="gateSubmit" class="btn btn-main">Open the land desk</button>
-      <div class="gate-foot">Private page. No owner names shown.</div>
+      <div class="gate-foot">Private page.</div>
     </div>
   </form>
 </div>
@@ -10229,8 +10229,20 @@ const topHtml = p => {
     ? `<div class="dos-crumbs"><button type="button" class="crumb-pill" data-back aria-label="Back to the list">${icon("back")}<span>List</span></button><button type="button" class="crumb-pill ghost" data-clear-all-overview title="Back to Main Line overview">All Main Line</button></div>`
     : `<button type="button" class="round" data-back aria-label="Back to the list">${icon("back")}<span>Back</span></button>`}<b class="bar-name">${esc(streetOf(p))}</b>${walkHtml(p.property_key)}</div>${pct ? `<div class="dos-progress-track" aria-hidden="true"><div class="dos-progress-fill" style="width:${pct}%"></div></div>` : ""}`;
 };
-/* Who owns it, as far as the county tells us. Names are never in the page. */
-const ownerWords = p => [({ individual: "A person", estate: "An estate", trust: "A trust", corporate: "A company", llc: "A company" })[String(p.ownership_type || "").toLowerCase()] || plain(p.ownership_type), p.years_owned == null ? "start date not on record" : p.years_owned >= 1 ? `for ${yearsText(p.years_owned)}` : "for under a year", p.is_absentee ? "lives somewhere else" : ""].filter(Boolean).join(", ");
+/* Who owns it, as far as the county tells us. The name is on Tyler's page only: Jesse's page never gets it. It is never in a file, a list link or the PDF. */
+const ownerName = p => isPrivateBuild() ? String(p.owner_name || "").trim() : "";
+const ownerWords = p => {
+  const kind = { individual: "A person", estate: "An estate", trust: "A trust", corporate: "A company", llc: "A company" }[String(p.ownership_type || "").toLowerCase()] || plain(p.ownership_type);
+  const since = p.years_owned == null ? "start date not on record" : p.years_owned >= 1 ? `for ${yearsText(p.years_owned)}` : "for under a year";
+  const words = [ownerName(p) ? "" : kind, ownerName(p) && p.years_owned != null ? `owned ${since}` : since, p.is_absentee ? "lives somewhere else" : ""].filter(Boolean).join(", ");
+  return ownerName(p) ? words[0].toUpperCase() + words.slice(1) : words;
+};
+/* Where the name came from and how old it is. */
+function ownerFrom(p) {
+  if (!ownerName(p)) return p.county_gis_url ? `${isPrivateBuild() ? "No owner name on file yet." : "We do not keep owner names."} Tap County Record above${p.county === "Montgomery" ? "" : ` and look up parcel ${esc(p.parcel_dashed)}`}.` : "";
+  const day = ((DATA.meta || {}).owner_as_of || {})[p.county];
+  return day ? `Name from ${esc(p.county)} County records, updated ${esc(fmtDay(day))}. A very new sale may not show yet.` : "Name from the state's parcel map. It gives no date, so check it before you call.";
+}
 /* What the person typed about the owner. It stays on this device. It is never in a file, a list link or the PDF. */
 const contactOf = pk => { const c = state.contacts[pk]; return c && typeof c === "object" ? c : {}; };
 function contactLine(p) {
@@ -10246,7 +10258,7 @@ function ownerHtml(p) {
   const c = contactOf(p.property_key), beside = p.next_door && (p.next_door.same || []).length ? nextDoorDetail(p) : "";
   const box = (k, label, type, more = "") => `<label>${label}<input class="field" type="${type}" data-contact="${k}" value="${esc(c[k] || "")}" ${more}></label>`;
   return `<section class="who-owns" aria-label="Owner and contact"><h2>Owner and contact</h2>
-    <p class="own-say">${esc(ownerWords(p))}.${beside ? ` <span class="soft">${esc(beside)}</span>` : ""}</p>
+    ${ownerName(p) ? `<p class="own-name">${esc(ownerName(p))}</p>` : ""}<p class="own-say">${esc(ownerWords(p))}.${beside ? ` <span class="soft">${esc(beside)}</span>` : ""}</p>
     <div id="contactLine">${contactLine(p)}</div>
     <details class="fold"><summary><span id="contactAsk">${contactAsk(p)}</span>${icon("next")}</summary>
       <div class="mine">
@@ -10257,7 +10269,7 @@ function ownerHtml(p) {
         <label>Notes<textarea id="noteBox">${esc(state.notes[p.property_key] || "")}</textarea></label>
         <p class="soft">Saved on this device only. Your other phone or computer will not show it.</p>
       </div></details>
-    ${p.county_gis_url ? `<p class="soft own-look">We do not keep owner names. Tap County Record above${p.county === "Montgomery" ? "" : ` and look up parcel ${esc(p.parcel_dashed)}`}.</p>` : ""}</section>`;
+    ${ownerFrom(p) ? `<p class="soft own-look">${ownerFrom(p)}</p>` : ""}</section>`;
 }
 function onContact(el) {
   const c = { ...contactOf(openPk) }, v = el.value.trim();
@@ -10344,7 +10356,7 @@ function siteHtml(p) {
           ["There now", p.is_vacant ? emptyWords(p) : p.is_accessory_improved ? "No house. A shed, garage or court" : esc([p.sfla ? Number(p.sfla).toLocaleString() + " sq ft" : "A building", p.year_built ? "built " + p.year_built : ""].filter(Boolean).join(", "))],
           ["House condition", p.house_grade_why ? esc(`${HOUSE_GRADES[p.house_grade] ? HOUSE_GRADES[p.house_grade] + ". " : ""}${p.house_grade_why}`) : ""],
           ["Last sale", esc((p.sale_date && !String(p.sale_date).startsWith("1900") ? fmtDay(p.sale_date) : "Not on record") + (getLastSaleInfo(p).hasPrice ? ", " + fmtMoney(p.consideration) : ", no price on record") + (Number(p.last_sale_record_count || 0) > 1 ? `. The same sale shows on ${p.last_sale_record_count} county records.` : ""))],
-          ["Owner", esc(ownerWords(p))],
+          ["Owner", esc([ownerName(p), ownerWords(p)].filter(Boolean).join(". "))],
           ["Owner next door", esc(nextDoorDetail(p))],
           ["Yearly tax", p.est_total_annual_tax ? "About " + fmtMoney(p.est_total_annual_tax) : ""],
           ["County value", p.assessment_proxy_unreliable ? (p.is_act_319 ? "Farm tax rate, not usable" : "Unavailable (DelCo GIS offline)") : `${fmtMoney(p.est_market_value)} (${p.clr_multiplier ? `county assessment times ${p.clr_multiplier}, ` : ""}not an appraisal)`],
@@ -11172,7 +11184,7 @@ function openExport() {
       <button type="button" data-file="full"><b>Full spreadsheet</b><span>Prices, checks and your notes. Opens in Excel, Numbers or Google Sheets.</span></button>
       <button type="button" data-file="mail"><b>Addresses only</b><span>Address and parcel number. No prices.</span></button>
       <button type="button" data-copy-link><b>Copy a link to this list</b><span>Opens it on another phone or computer. They need the access code.</span></button></div>
-    <p class="sheet-note" id="listNote" role="status" hidden></p><p class="soft sheet-foot-say">No file has owner names. We do not keep them.</p>`);
+    <p class="sheet-note" id="listNote" role="status" hidden></p><p class="soft sheet-foot-say">No file has owner names.</p>`);
 }
 async function giveFile(kind) {
   const lots = savedLots(), file = kind === "full" ? asFile(fileName(""), fullRows(lots)) : asFile(fileName("-addresses"), mailRows(lots));
